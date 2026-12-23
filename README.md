@@ -9,25 +9,55 @@ Horloge à volets rétro pour les tableaux de bord Home Assistant.
 - Aucune dépendance, aucune police à charger
 - Éditeur visuel
 
-## Installation
+## Intégration à Home Assistant
 
-### HACS (dépôt personnalisé)
+### Avec HACS (recommandé)
 
-1. HACS → ⋮ → **Dépôts personnalisés**
-2. URL : `https://github.com/PHILMOS/flip-clock-card`, type : **Dashboard**
-3. Téléchargez **Flip Clock Card**, puis rechargez la page.
+[![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=PHILMOS&repository=flip-clock-card&category=plugin)
 
-### Manuelle
+Cliquez sur le bouton ci-dessus, ou :
 
-1. Copiez `flip-clock-card.js` dans `/config/www/` (redémarrez Home Assistant si vous venez de créer `www`).
-2. **Paramètres → Tableaux de bord → ⋮ → Ressources** : ajoutez `/local/flip-clock-card.js?v=1`, type **Module JavaScript**.
+1. Ouvrez **HACS → ⋮ → Dépôts personnalisés**.
+2. Ajoutez `https://github.com/PHILMOS/flip-clock-card` avec le type **Dashboard**.
+3. Cherchez **Flip Clock Card** et cliquez sur **Télécharger**.
+4. Rechargez la page avec Ctrl+F5.
+
+HACS ajoute normalement la ressource automatiquement, sauf si vos ressources sont gérées en YAML (voir plus bas).
+
+### Sans HACS
+
+1. Copiez [`flip-clock-card.js`](flip-clock-card.js) dans le dossier `www` de votre configuration (`/config/www/`). Si vous venez de créer ce dossier, redémarrez Home Assistant.
+2. Allez dans **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource**. Si « Ressources » n'apparaît pas, activez le mode avancé dans votre profil.
+   - URL : `/local/flip-clock-card.js?v=1`
+   - Type : **Module JavaScript**
 3. Rechargez la page avec Ctrl+F5.
 
-## Utilisation
+### Ressources gérées en YAML
+
+Dans `configuration.yaml` :
+
+```yaml
+lovelace:
+  resources:
+    - url: /local/flip-clock-card.js?v=1
+      type: module
+```
+
+Avec HACS, l'URL est `/hacsfiles/flip-clock-card/flip-clock-card.js`.
+
+### Ajouter la carte au tableau de bord
+
+1. Ouvrez votre tableau de bord et cliquez sur **Modifier → Ajouter une carte**.
+2. Cherchez **Flip Clock Card**.
+3. Réglez les options dans l'éditeur visuel, puis enregistrez.
+
+Ou, avec une carte **Manuel** :
 
 ```yaml
 type: custom:flip-clock-card
 ```
+
+## Options
 
 | Option | Défaut | Description |
 | --- | --- | --- |
@@ -41,6 +71,62 @@ type: custom:flip-clock-card
 | `card_color` | `#2b2b2b` | Couleur des volets |
 | `digit_color` | `#e8e6e8` | Couleur des chiffres |
 | `separator_color` | couleur du texte du thème | Couleur des deux-points |
+
+## Exemples
+
+Heures et minutes, au format 12 heures :
+
+```yaml
+type: custom:flip-clock-card
+show_seconds: false
+time_format: "12"
+leading_zero: false
+```
+
+Horloge d'un autre fuseau, avec un titre :
+
+```yaml
+type: vertical-stack
+cards:
+  - type: markdown
+    content: "## New York"
+  - type: custom:flip-clock-card
+    time_zone: America/New_York
+    show_seconds: false
+```
+
+Grande horloge pour une tablette murale :
+
+```yaml
+type: custom:flip-clock-card
+max_width: 1200
+grid_options:
+  columns: full
+```
+
+Couleurs personnalisées :
+
+```yaml
+type: custom:flip-clock-card
+card_color: "#0d3b66"
+digit_color: "#faf0ca"
+separator_color: "#f4d35e"
+```
+
+## Mise à jour
+
+- **HACS** : installez la mise à jour proposée, puis rechargez la page.
+- **Manuelle** : remplacez le fichier et augmentez le numéro dans l'URL de la ressource (`?v=2`) pour contourner le cache.
+
+## Dépannage
+
+| Problème | Solution |
+| --- | --- |
+| `Custom element doesn't exist: flip-clock-card` | Vérifiez que la ressource existe avec le type **Module JavaScript**, puis rechargez avec Ctrl+F5. |
+| Erreur 404 sur `/local/flip-clock-card.js` | Le fichier doit être dans `/config/www/`. Redémarrez Home Assistant si `www` vient d'être créé. |
+| L'ancienne version s'affiche encore | Videz le cache du navigateur. Dans l'application mobile, réinitialisez le cache de l'interface dans ses réglages. |
+| L'heure est décalée | Par défaut, c'est l'heure de l'appareil, ou celle du serveur selon votre profil. Fixez `time_zone` pour l'imposer. |
+| Les volets ne s'animent pas | Vérifiez `animation: true` et que l'appareil ne demande pas de réduire les animations. |
 
 ## Licence
 
