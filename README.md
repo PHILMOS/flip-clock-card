@@ -69,6 +69,7 @@ type: custom:flip-clock-card
 | `max_width` | `600` | Largeur maximale de l'horloge, en pixels |
 | `time_zone` | selon le profil | Fuseau horaire, par exemple `Europe/Paris` |
 | `card_color` | `#2b2b2b` | Couleur des volets |
+| `seconds_card_color` | comme `card_color` | Couleur du volet des secondes |
 | `digit_color` | `#e8e6e8` | Couleur des chiffres |
 | `separator_color` | couleur du texte du thème | Couleur des deux-points |
 
@@ -111,6 +112,13 @@ type: custom:flip-clock-card
 card_color: "#0d3b66"
 digit_color: "#faf0ca"
 separator_color: "#f4d35e"
+```
+
+Volet des secondes d'une autre couleur :
+
+```yaml
+type: custom:flip-clock-card
+seconds_card_color: "#b3261e"
 ```
 
 ## Mise à jour
