@@ -15,7 +15,7 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const FLIP_MS = 600;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -25,6 +25,7 @@ const DATE_TOKENS = /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D/g;
 const DEFAULTS = {
   show_date: false,
   date_format: "dddd D MMMM YYYY",
+  date_size: 100,
   date_color: "var(--primary-text-color, #333)",
   show_seconds: true,
   time_format: "24",
@@ -43,7 +44,7 @@ const STYLE = `
   ha-card { display: block; padding: 16px; box-sizing: border-box; }
   ha-card.bare { background: none; border: none; box-shadow: none; backdrop-filter: none; }
   .date { margin-bottom: .12em; text-align: center; line-height: 1.2; color: var(--fc-date); }
-  .date span { display: inline-block; font-size: .24em; font-weight: 500; white-space: nowrap; }
+  .date span { display: inline-block; font-weight: 500; white-space: nowrap; }
   .clock { display: flex; justify-content: center; align-items: center; margin: 0 auto; }
   .sep { width: .37em; display: flex; flex-direction: column; align-items: center; gap: .3em; }
   .sep i { width: .098em; height: .098em; background: var(--fc-sep); }
@@ -92,6 +93,7 @@ class FlipClockCard extends HTMLElement {
     const labels = {
       show_date: "Afficher la date au-dessus de l'heure",
       date_format: "Format de la date (ex. dddd D MMMM YYYY)",
+      date_size: "Taille de la date (%)",
       date_color: "Couleur de la date (CSS)",
       show_seconds: "Afficher les secondes",
       time_format: "Format de l'heure",
@@ -112,6 +114,11 @@ class FlipClockCard extends HTMLElement {
       schema: [
         bool("show_date"),
         { ...text("date_format"), default: DEFAULTS.date_format },
+        {
+          name: "date_size",
+          default: DEFAULTS.date_size,
+          selector: { number: { min: 25, max: 400, step: 5, mode: "box", unit_of_measurement: "%" } },
+        },
         bool("show_seconds"),
         bool("leading_zero"),
         bool("animation"),
@@ -154,6 +161,10 @@ class FlipClockCard extends HTMLElement {
     }
     if (!(Number(merged.max_width) > 0)) {
       throw new Error("max_width doit être un nombre positif");
+    }
+    merged.date_size = Number(merged.date_size ?? DEFAULTS.date_size);
+    if (!(merged.date_size > 0)) {
+      throw new Error("date_size doit être un pourcentage positif");
     }
     if (merged.time_zone) {
       try {
@@ -268,9 +279,10 @@ class FlipClockCard extends HTMLElement {
   // Réduit la date si elle est plus large que l'horloge.
   _fitDate() {
     if (!this._date || !this._width) return;
-    this._date.style.fontSize = "";
+    const size = (0.24 * this._config.date_size) / 100;
+    this._date.style.fontSize = `${size}em`;
     const ratio = this._width / this._date.offsetWidth;
-    if (ratio < 1) this._date.style.fontSize = `${0.24 * ratio * 0.99}em`;
+    if (ratio < 1) this._date.style.fontSize = `${size * ratio * 0.99}em`;
   }
 
   _updateDate(time) {

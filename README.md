@@ -64,6 +64,7 @@ type: custom:flip-clock-card
 | --- | --- | --- |
 | `show_date` | `false` | Affiche la date au-dessus de l'heure |
 | `date_format` | `dddd D MMMM YYYY` | Format de la date (voir [Format de la date](#format-de-la-date)) |
+| `date_size` | `100` | Taille de la date, en % (`50` = deux fois plus petite). Limitée à la largeur de l'horloge |
 | `date_color` | couleur du texte du thème | Couleur de la date |
 | `show_seconds` | `true` | Affiche les secondes |
 | `time_format` | `"24"` | `"24"` ou `"12"` |
@@ -101,6 +102,7 @@ Date au-dessus de l'heure :
 type: custom:flip-clock-card
 show_date: true
 date_format: "dddd D MMMM YYYY"   # ou "DD/MM/YYYY", "ddd D MMM"...
+date_size: 80
 ```
 
 Heures et minutes, au format 12 heures :
