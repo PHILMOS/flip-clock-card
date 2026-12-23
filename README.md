@@ -77,6 +77,7 @@ type: custom:flip-clock-card
 | `card_color` | `#2b2b2b` | Couleur des volets |
 | `seconds_card_color` | comme `card_color` | Couleur du volet des secondes |
 | `digit_font` | chiffres intégrés | Police des chiffres (voir [Polices](#polices)) |
+| `digit_size` | `100` | Taille des chiffres, en %. Limitée à la taille du volet (environ 125 % avec les chiffres intégrés) |
 | `digit_color` | `#e8e6e8` | Couleur des chiffres |
 | `seconds_digit_color` | comme `digit_color` | Couleur des chiffres des secondes |
 | `separator_color` | couleur du texte du thème | Couleur des deux-points |

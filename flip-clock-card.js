@@ -15,7 +15,7 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.6.0";
+const VERSION = "1.7.0";
 const FLIP_MS = 600;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -45,6 +45,7 @@ const DEFAULTS = {
   background: false,
   max_width: 600,
   card_color: "#2b2b2b",
+  digit_size: 100,
   digit_color: "#e8e6e8",
   separator_color: "var(--primary-text-color, #333)",
 };
@@ -126,12 +127,18 @@ class FlipClockCard extends HTMLElement {
       card_color: "Couleur des volets (CSS)",
       seconds_card_color: "Couleur du volet des secondes (CSS)",
       digit_font: "Police des chiffres",
+      digit_size: "Taille des chiffres (%)",
       digit_color: "Couleur des chiffres (CSS)",
       seconds_digit_color: "Couleur des chiffres des secondes (CSS)",
       separator_color: "Couleur des deux-points (CSS)",
     };
     const bool = (name) => ({ name, default: DEFAULTS[name], selector: { boolean: {} } });
     const text = (name) => ({ name, selector: { text: {} } });
+    const percent = (name, max) => ({
+      name,
+      default: DEFAULTS[name],
+      selector: { number: { min: 25, max, step: 5, mode: "box", unit_of_measurement: "%" } },
+    });
     const font = (name) => ({
       name,
       selector: { select: { mode: "dropdown", custom_value: true, options: FONTS } },
@@ -140,11 +147,7 @@ class FlipClockCard extends HTMLElement {
       schema: [
         bool("show_date"),
         { ...text("date_format"), default: DEFAULTS.date_format },
-        {
-          name: "date_size",
-          default: DEFAULTS.date_size,
-          selector: { number: { min: 25, max: 400, step: 5, mode: "box", unit_of_measurement: "%" } },
-        },
+        percent("date_size", 400),
         bool("show_seconds"),
         bool("leading_zero"),
         bool("animation"),
@@ -173,6 +176,7 @@ class FlipClockCard extends HTMLElement {
         text("card_color"),
         text("seconds_card_color"),
         font("digit_font"),
+        percent("digit_size", 125),
         text("digit_color"),
         text("seconds_digit_color"),
         text("separator_color"),
@@ -190,9 +194,9 @@ class FlipClockCard extends HTMLElement {
     if (!(Number(merged.max_width) > 0)) {
       throw new Error("max_width doit être un nombre positif");
     }
-    merged.date_size = Number(merged.date_size ?? DEFAULTS.date_size);
-    if (!(merged.date_size > 0)) {
-      throw new Error("date_size doit être un pourcentage positif");
+    for (const key of ["date_size", "digit_size"]) {
+      merged[key] = Number(merged[key] ?? DEFAULTS[key]);
+      if (!(merged[key] > 0)) throw new Error(`${key} doit être un pourcentage positif`);
     }
     if (merged.time_zone) {
       try {
@@ -430,7 +434,12 @@ class FlipClockCard extends HTMLElement {
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 266 266");
     const metrics = this._customFont ? this._measureFont() : null;
-    const pitch = metrics ? metrics.pitch : 100;
+    const { pitch, width, height } = metrics || { pitch: 100, width: 190, height: 190 };
+    // Les chiffres restent toujours à l'intérieur du volet (236 sur 266).
+    const scale = Math.min(this._config.digit_size / 100, 236 / width, 236 / height);
+    const group = document.createElementNS(SVG_NS, "g");
+    group.setAttribute("transform", `translate(133 133) scale(${scale}) translate(-133 -133)`);
+    svg.append(group);
     [...value].forEach((digit, i) => {
       const x = 133 + (i - (value.length - 1) / 2) * pitch;
       let shape;
@@ -445,7 +454,7 @@ class FlipClockCard extends HTMLElement {
         shape.setAttribute("d", DIGITS[digit]);
         shape.setAttribute("transform", `translate(${x} 135)`);
       }
-      svg.append(shape);
+      group.append(shape);
     });
     half.replaceChildren(svg);
   }
@@ -465,10 +474,13 @@ class FlipClockCard extends HTMLElement {
       advance = Math.max(advance, m.width);
     }
     const scale = Math.min(190 / (ascent + descent), 113 / advance);
+    const pitch = Math.min(113, Math.max(advance * scale, 100));
     this._metrics = {
       size: 100 * scale,
       baseline: 133 + ((ascent - descent) / 2) * scale,
-      pitch: Math.min(113, Math.max(advance * scale, 100)),
+      pitch,
+      width: pitch + advance * scale,
+      height: (ascent + descent) * scale,
     };
     return this._metrics;
   }
