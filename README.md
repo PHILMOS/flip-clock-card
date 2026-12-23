@@ -59,6 +59,8 @@ Ou, avec une carte **Manuel** :
 type: custom:flip-clock-card
 ```
 
+<img src="images/editeur.png" alt="Éditeur visuel de la carte" width="600">
+
 ## Options
 
 | Option | Défaut | Description |
@@ -141,6 +143,8 @@ Pour avoir la même partout, chargez-la comme ressource. Exemple avec Oswald, de
    - Type : **Feuille de style**
 2. Dans la carte : `date_font: "Oswald, sans-serif"` et/ou `digit_font: "Oswald, sans-serif"`
 
+<img src="images/exemple-police.png" alt="Date et chiffres en Oswald" width="400">
+
 Cette méthode demande un accès à Internet et contacte les serveurs de Google.
 
 ## Exemples
@@ -154,6 +158,8 @@ date_format: "dddd D MMMM YYYY"   # ou "DD/MM/YYYY", "ddd D MMM"...
 date_size: 80
 ```
 
+<img src="images/exemple-date.png" alt="Date au-dessus de l'heure" width="400">
+
 Heures et minutes, au format 12 heures :
 
 ```yaml
@@ -162,6 +168,8 @@ show_seconds: false
 time_format: "12"
 leading_zero: false
 ```
+
+<img src="images/exemple-12h.png" alt="Heures et minutes au format 12 heures" width="400">
 
 Horloge d'un autre fuseau, avec un titre :
 
@@ -175,14 +183,17 @@ cards:
     show_seconds: false
 ```
 
-Grande horloge pour une tablette murale :
+<img src="images/exemple-fuseau.png" alt="Horloge de New York avec un titre" width="400">
+
+Grande horloge pour une tablette murale, dans une vue de type **Panneau (une seule carte)** :
 
 ```yaml
 type: custom:flip-clock-card
+show_date: true
 max_width: 1200
-grid_options:
-  columns: full
 ```
+
+<img src="images/exemple-tablette.png" alt="Horloge en grand dans une vue Panneau" width="600">
 
 Couleurs personnalisées :
 
@@ -193,6 +204,8 @@ digit_color: "#faf0ca"
 separator_color: "#f4d35e"
 ```
 
+<img src="images/exemple-couleurs.png" alt="Couleurs personnalisées" width="400">
+
 Secondes d'une autre couleur :
 
 ```yaml
@@ -200,6 +213,8 @@ type: custom:flip-clock-card
 seconds_card_color: "#b3261e"
 seconds_digit_color: "#ffe08a"
 ```
+
+<img src="images/exemple-secondes.png" alt="Secondes d'une autre couleur" width="400">
 
 ## Mise à jour
 
