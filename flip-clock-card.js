@@ -1,0 +1,313 @@
+/**
+ * Flip Clock Card - horloge à volets pour Home Assistant
+ * Chiffres dérivés de la police Anton (SIL Open Font License 1.1).
+ */
+const DIGITS = [
+  "M0 96.7Q-17.7 96.7 -27.4 83.2Q-37 69.8 -37 44.4V-41.3Q-37 -68 -27.8 -82.3Q-18.7 -96.6 0 -96.6Q18.7 -96.6 27.9 -82.3Q37 -68 37 -41.3V44.4Q37 69.8 27.4 83.2Q17.8 96.7 0 96.7ZM0 61.8Q3.3 61.8 5.1 57.8Q6.9 53.8 6.9 48.8V-44.9Q6.9 -51.6 5.8 -56.6Q4.8 -61.7 0 -61.7Q-4.8 -61.7 -5.8 -56.6Q-6.9 -51.6 -6.9 -44.9V48.8Q-6.9 53.8 -5 57.8Q-3.2 61.8 0 61.8Z",
+  "M-6.2 95V-51.3Q-9 -46.7 -14 -43.8Q-19 -40.9 -23.5 -40.9V-71.3Q-19.3 -72.1 -14.4 -75Q-9.6 -77.8 -5.4 -82.9Q-1.2 -87.9 1 -95H23.5V95Z",
+  "M-36.6 95V85.9Q-36.6 71.8 -33.3 60.5Q-30.1 49.3 -25.1 39.6Q-20 29.9 -14.3 20.7Q-8.9 11.6 -3.9 2Q1.1 -7.5 4.2 -18.7Q7.3 -29.8 7.3 -43.8Q7.3 -50.4 5.9 -55.2Q4.4 -60 -0.2 -60Q-7.2 -60 -7.2 -43.1V-19.9H-36.6Q-36.6 -22.4 -36.8 -25.5Q-36.9 -28.6 -36.9 -31.6Q-36.9 -52.1 -33.7 -66.4Q-30.5 -80.7 -22.5 -88.1Q-14.4 -95.6 0.2 -95.6Q17.6 -95.6 27.2 -82.4Q36.9 -69.1 36.9 -44.5Q36.9 -27.8 33.7 -15.2Q30.5 -2.6 25.3 7.7Q20 18 13.8 28.2Q9.3 35.4 5.2 43Q1 50.5 -2.2 59.2H35.9V95Z",
+  "M-1.3 97.2Q-19.8 97.2 -28.2 83.9Q-36.6 70.6 -36.6 43.9V24H-7.9V44Q-7.9 51.5 -6.6 56.8Q-5.2 62 -0.3 62Q4.6 62 6 56.3Q7.3 50.7 7.3 37.8V33.1Q7.3 23.3 4.9 15.9Q2.5 8.6 -4.6 8.6Q-5.5 8.6 -6.2 8.6Q-6.8 8.7 -7.3 8.8V-25.3Q-0.1 -25.3 3.7 -29.7Q7.5 -34 7.5 -44.3Q7.5 -60.4 0.7 -60.4Q-3.7 -60.4 -5.3 -55.7Q-6.8 -51 -6.8 -43.8V-38H-35.7Q-35.8 -39.3 -35.8 -41.2Q-35.9 -43 -35.9 -44.7Q-35.9 -70.8 -26.9 -83Q-17.9 -95.2 0.6 -95.2Q36.3 -95.2 36.3 -44.7Q36.3 -30.7 33.5 -21.6Q30.7 -12.5 23.2 -8.8Q29.1 -4.9 32 1.1Q34.9 7.2 35.7 16.1Q36.6 25.1 36.6 37.8Q36.6 66.3 27.8 81.7Q19.1 97.2 -1.3 97.2Z",
+  "M2.7 95.1V65H-38.7V35.3L-12.3 -95H31.2V33.3H38.7V65H31.2V95.1ZM-13.8 33.3H2.7V-62.4Z",
+  "M-0.4 97.7Q-16.6 97.7 -26.8 86.9Q-37 76 -37 53.6V25.3H-7.9V41.6Q-7.9 46.7 -7.5 51.4Q-7 56.2 -5.4 59.2Q-3.9 62.2 -0.4 62.2Q4.1 62.2 5.5 58Q6.9 53.9 6.9 47.4V10.1Q6.9 5.4 6.5 0.9Q6.1 -3.6 4.6 -6.6Q3.1 -9.7 -0.3 -9.7Q-8.2 -9.7 -8.2 6H-33.9V-95H32.8V-59.4H-7.3V-32.6Q-5.3 -36.1 -1.7 -38.7Q1.8 -41.4 6.6 -41.4Q16.1 -41.4 22.1 -36.4Q28.1 -31.5 31.3 -22.6Q34.5 -13.8 35.7 -2.1Q37 9.5 37 22.9Q37 40.1 35.7 53.8Q34.3 67.6 30.5 77.4Q26.6 87.2 19.2 92.5Q11.8 97.7 -0.4 97.7Z",
+  "M0.6 96.7Q-13.9 96.7 -22.1 90Q-30.3 83.2 -33.7 69.6Q-37.1 56.1 -37.1 35.8V-15.6Q-37.1 -35.3 -35.8 -50.4Q-34.6 -65.5 -30.7 -75.8Q-26.8 -86 -19.1 -91.3Q-11.4 -96.6 1.4 -96.6Q10.2 -96.6 17.9 -92.5Q25.5 -88.3 30.2 -80.1Q34.9 -71.8 34.9 -59.4V-38.9H7.9V-42.8Q7.9 -47.5 7.6 -52.3Q7.2 -57 5.8 -60.2Q4.4 -63.3 1 -63.3Q-3.7 -63.3 -5.6 -59.8Q-7.4 -56.3 -7.4 -49.7V-11.6Q-5.4 -16.7 -1.4 -19.7Q2.5 -22.8 8.3 -22.8Q19.8 -22.8 26.1 -16.5Q32.3 -10.2 34.7 2.3Q37.1 14.8 37.1 33.6Q37.1 52.6 33.7 66.8Q30.3 81 22.3 88.9Q14.3 96.7 0.6 96.7ZM-0.4 61.8Q4.5 61.8 5.5 56.1Q6.4 50.4 6.4 41.6V26.3Q6.4 10.7 0 10.7Q-7.4 10.7 -7.4 24.2V47.7Q-7.4 61.8 -0.4 61.8Z",
+  "M-29.3 94.9Q-28 68.4 -23.8 45.3Q-19.6 22.2 -14.1 2.3Q-8.7 -17.6 -3.6 -34.3L4.2 -59.8H-35.3V-95H35.3V-74.3Q35.3 -62.8 32.5 -51.2Q29.7 -39.5 25.2 -25.5Q15.3 4.9 9.5 35.1Q3.7 65.2 2.3 94.9Z",
+  "M0 97Q-19.7 97 -28.1 81.7Q-36.5 66.4 -36.5 38.4V25.7Q-36.5 11.3 -34 2.3Q-31.4 -6.6 -24.6 -11.4Q-31 -14.9 -33.7 -23.3Q-36.4 -31.7 -36.4 -44.1V-49Q-36.4 -74.3 -27.1 -85.8Q-17.8 -97.3 0 -97.3Q18.3 -97.3 27.3 -85.5Q36.4 -73.6 36.4 -47.5Q36.4 -33.8 34 -24.5Q31.6 -15.3 24.5 -11.2Q32.1 -5.9 34.3 2.7Q36.5 11.3 36.5 25.7V38.4Q36.5 66.4 28.1 81.7Q19.7 97 0 97ZM0 -27.4Q7.4 -27.4 7.4 -45.5Q7.4 -51.5 5.8 -56.9Q4.3 -62.3 0 -62.3Q-4.3 -62.3 -5.8 -56.9Q-7.4 -51.5 -7.4 -45.5Q-7.4 -27.4 0 -27.4ZM0 59.5Q7.6 59.5 7.6 42.8V25.4Q7.6 16.8 5.9 11.9Q4.2 7.1 0 7.1Q-4.4 7.1 -6 11.9Q-7.5 16.8 -7.5 25.4V42.8Q-7.5 59.5 0 59.5Z",
+  "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
+];
+
+const VERSION = "1.0.0";
+const FLIP_MS = 600;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+const DEFAULTS = {
+  show_seconds: true,
+  time_format: "24",
+  leading_zero: true,
+  animation: true,
+  background: false,
+  max_width: 600,
+  card_color: "#2b2b2b",
+  digit_color: "#e8e6e8",
+  separator_color: "var(--primary-text-color, #333)",
+};
+
+// Toutes les dimensions sont en em : 1em = hauteur d'un volet.
+const STYLE = `
+  :host { display: block; }
+  ha-card { display: block; padding: 16px; box-sizing: border-box; }
+  ha-card.bare { background: none; border: none; box-shadow: none; backdrop-filter: none; }
+  .clock { display: flex; justify-content: center; align-items: center; margin: 0 auto; }
+  .sep { width: .37em; display: flex; flex-direction: column; align-items: center; gap: .3em; }
+  .sep i { width: .098em; height: .098em; background: var(--fc-sep); }
+  .unit { position: relative; width: 1em; height: 1em; border-radius: .085em;
+          box-shadow: 0 .015em .035em rgba(0,0,0,.55); perspective: 4em; }
+  .half { position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden;
+          background-color: var(--fc-card); backface-visibility: hidden; }
+  .half svg { position: absolute; left: 0; width: 1em; height: 1em; fill: var(--fc-digit); }
+  .top { top: 0; border-radius: .085em .085em 0 0; transform-origin: 50% 100%;
+         background-image: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.02)); }
+  .top svg { top: 0; }
+  .bottom { bottom: 0; border-radius: 0 0 .085em .085em; transform-origin: 50% 0;
+            background-image: linear-gradient(rgba(255,255,255,.02), rgba(255,255,255,.06)); }
+  .bottom svg { bottom: 0; }
+  .half::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; }
+  .flap { visibility: hidden; }
+  .flip .flap { visibility: visible; }
+  .flip .flap.top { animation: fall ${FLIP_MS / 2}ms ease-in both; }
+  .flip .flap.bottom { animation: land ${FLIP_MS / 2}ms ${FLIP_MS / 2}ms ease-out both; }
+  .flip .flap.top::after { animation: shade ${FLIP_MS / 2}ms ease-in both; }
+  .flip .flap.bottom::after { animation: shade ${FLIP_MS / 2}ms ${FLIP_MS / 2}ms ease-out reverse both; }
+  @keyframes fall { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+  @keyframes land { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+  @keyframes shade { from { opacity: 0; } to { opacity: .5; } }
+  .seam { position: absolute; left: 0; right: 0; top: 50%; height: .02em; margin-top: -.01em;
+          background: linear-gradient(#151515 55%, #777 55%); }
+  .hinge { position: absolute; top: 50%; width: .06em; height: .27em; margin-top: -.135em;
+           background: linear-gradient(#1a1a1a 0 5%, #b9b3b3 5%, #f4f0f0 22%, #a59f9f 40%,
+             #444 42%, #777 50%, #333 58%, #a59f9f 60%, #f4f0f0 76%, #b9b3b3 95%, #1a1a1a 95%); }
+  .hinge.l { left: 0; } .hinge.r { right: 0; }
+`;
+
+class FlipClockCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._units = [];
+  }
+
+  static getStubConfig() {
+    return { show_seconds: true };
+  }
+
+  // Éditeur visuel natif de Home Assistant.
+  static getConfigForm() {
+    const labels = {
+      show_seconds: "Afficher les secondes",
+      time_format: "Format de l'heure",
+      leading_zero: "Zéro devant l'heure (09)",
+      animation: "Animation des volets",
+      background: "Afficher le fond de la carte",
+      max_width: "Largeur maximale (px)",
+      time_zone: "Fuseau horaire (ex. Europe/Paris)",
+      card_color: "Couleur des volets (CSS)",
+      digit_color: "Couleur des chiffres (CSS)",
+      separator_color: "Couleur des deux-points (CSS)",
+    };
+    const bool = (name) => ({ name, default: DEFAULTS[name], selector: { boolean: {} } });
+    const text = (name) => ({ name, selector: { text: {} } });
+    return {
+      schema: [
+        bool("show_seconds"),
+        bool("leading_zero"),
+        bool("animation"),
+        bool("background"),
+        {
+          name: "time_format",
+          default: DEFAULTS.time_format,
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "24", label: "24 heures" },
+                { value: "12", label: "12 heures" },
+              ],
+            },
+          },
+        },
+        {
+          name: "max_width",
+          default: DEFAULTS.max_width,
+          selector: { number: { min: 100, max: 2000, step: 10, mode: "box" } },
+        },
+        text("time_zone"),
+        text("card_color"),
+        text("digit_color"),
+        text("separator_color"),
+      ],
+      computeLabel: (field) => labels[field.name],
+    };
+  }
+
+  setConfig(config) {
+    const merged = { ...DEFAULTS, ...config };
+    merged.time_format = String(merged.time_format);
+    if (!["12", "24"].includes(merged.time_format)) {
+      throw new Error("time_format doit valoir 12 ou 24");
+    }
+    if (!(Number(merged.max_width) > 0)) {
+      throw new Error("max_width doit être un nombre positif");
+    }
+    if (merged.time_zone) {
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: merged.time_zone });
+      } catch (e) {
+        throw new Error(`Fuseau horaire inconnu : ${merged.time_zone}`);
+      }
+    }
+    this._config = merged;
+    this._formatter = null;
+    this._build();
+  }
+
+  set hass(hass) {
+    // Respecte le choix « fuseau du serveur » du profil utilisateur.
+    const useServer = hass?.locale?.time_zone === "server";
+    const zone = useServer ? hass.config?.time_zone : undefined;
+    if (zone !== this._serverZone) {
+      this._serverZone = zone;
+      this._formatter = null;
+    }
+  }
+
+  getCardSize() {
+    return 3;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 3 };
+  }
+
+  connectedCallback() {
+    this._resize = new ResizeObserver(() => this._fit());
+    if (this._clock) {
+      this._resize.observe(this._clock.parentElement);
+      this._fit();
+    }
+    this._tick();
+  }
+
+  disconnectedCallback() {
+    clearTimeout(this._timer);
+    this._resize?.disconnect();
+  }
+
+  _build() {
+    const c = this._config;
+    const root = this.shadowRoot;
+    root.innerHTML = `<style>${STYLE}</style><ha-card><div class="clock" role="timer"></div></ha-card>`;
+    const card = root.querySelector("ha-card");
+    card.classList.toggle("bare", !c.background);
+    card.style.setProperty("--fc-card", c.card_color);
+    card.style.setProperty("--fc-digit", c.digit_color);
+    card.style.setProperty("--fc-sep", c.separator_color);
+
+    this._clock = root.querySelector(".clock");
+    this._units = [];
+    const count = c.show_seconds ? 3 : 2;
+    for (let i = 0; i < count; i++) {
+      if (i) this._clock.insertAdjacentHTML("beforeend", `<div class="sep"><i></i><i></i></div>`);
+      this._units.push(this._createUnit());
+    }
+    if (this.isConnected) {
+      this._resize.disconnect();
+      this._resize.observe(card);
+      this._fit();
+      this._tick();
+    }
+  }
+
+  _createUnit() {
+    const el = document.createElement("div");
+    el.className = "unit";
+    el.innerHTML = `
+      <div class="half top"></div><div class="half bottom"></div>
+      <div class="half top flap"></div><div class="half bottom flap"></div>
+      <div class="seam"></div><div class="hinge l"></div><div class="hinge r"></div>`;
+    this._clock.append(el);
+    const [top, bottom, flapTop, flapBottom] = el.querySelectorAll(".half");
+    return { el, top, bottom, flapTop, flapBottom, value: null };
+  }
+
+  _fit() {
+    const card = this._clock.parentElement;
+    const style = getComputedStyle(card);
+    const inner = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const n = this._units.length;
+    const width = Math.min(inner, Number(this._config.max_width));
+    if (width > 0) this._clock.style.fontSize = `${width / (n + (n - 1) * 0.37)}px`;
+  }
+
+  _tick() {
+    clearTimeout(this._timer);
+    if (!this._config || !this.isConnected) return;
+    this._update();
+    // Recalage sur le début de la seconde suivante : pas de dérive.
+    this._timer = setTimeout(() => this._tick(), 1005 - (Date.now() % 1000));
+  }
+
+  _update() {
+    const c = this._config;
+    this._formatter ??= new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+      timeZone: c.time_zone || this._serverZone || undefined,
+    });
+    const time = {};
+    for (const p of this._formatter.formatToParts(new Date())) time[p.type] = p.value;
+
+    let hour = Number(time.hour);
+    if (c.time_format === "12") hour = hour % 12 || 12;
+    const values = [
+      c.leading_zero ? String(hour).padStart(2, "0") : String(hour),
+      time.minute,
+      time.second,
+    ];
+    this._units.forEach((unit, i) => this._setUnit(unit, values[i]));
+    const label = values.slice(0, 2).join(":");
+    if (label !== this._label || !this._clock.hasAttribute("aria-label")) {
+      this._label = label;
+      this._clock.setAttribute("aria-label", label);
+    }
+  }
+
+  _setUnit(unit, value) {
+    if (unit.value === value) return;
+    const previous = unit.value;
+    unit.value = value;
+    clearTimeout(unit.timer);
+    unit.el.classList.remove("flip");
+    this._draw(unit.top, value);
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (previous === null || !this._config.animation || reduced) {
+      this._draw(unit.bottom, value);
+      return;
+    }
+    this._draw(unit.bottom, previous);
+    this._draw(unit.flapTop, previous);
+    this._draw(unit.flapBottom, value);
+    void unit.el.offsetWidth; // relance l'animation CSS
+    unit.el.classList.add("flip");
+    unit.timer = setTimeout(() => {
+      this._draw(unit.bottom, value);
+      unit.el.classList.remove("flip");
+    }, FLIP_MS + 50);
+  }
+
+  _draw(half, value) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 266 266");
+    const centers = value.length === 1 ? [133] : [83, 183];
+    [...value].forEach((digit, i) => {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", DIGITS[digit]);
+      path.setAttribute("transform", `translate(${centers[i]} 135)`);
+      svg.append(path);
+    });
+    half.replaceChildren(svg);
+  }
+}
+
+if (!customElements.get("flip-clock-card")) {
+  customElements.define("flip-clock-card", FlipClockCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "flip-clock-card",
+    name: "Flip Clock Card",
+    description: "Horloge à volets rétro avec animation",
+    preview: true,
+  });
+  console.info(`%c FLIP-CLOCK-CARD %c ${VERSION} `, "background:#2b2b2b;color:#fff", "");
+}
