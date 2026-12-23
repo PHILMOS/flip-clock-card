@@ -71,6 +71,7 @@ type: custom:flip-clock-card
 | `card_color` | `#2b2b2b` | Couleur des volets |
 | `seconds_card_color` | comme `card_color` | Couleur du volet des secondes |
 | `digit_color` | `#e8e6e8` | Couleur des chiffres |
+| `seconds_digit_color` | comme `digit_color` | Couleur des chiffres des secondes |
 | `separator_color` | couleur du texte du thème | Couleur des deux-points |
 
 ## Exemples
@@ -114,11 +115,12 @@ digit_color: "#faf0ca"
 separator_color: "#f4d35e"
 ```
 
-Volet des secondes d'une autre couleur :
+Secondes d'une autre couleur :
 
 ```yaml
 type: custom:flip-clock-card
 seconds_card_color: "#b3261e"
+seconds_digit_color: "#ffe08a"
 ```
 
 ## Mise à jour

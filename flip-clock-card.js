@@ -15,7 +15,7 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const FLIP_MS = 600;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -92,6 +92,7 @@ class FlipClockCard extends HTMLElement {
       card_color: "Couleur des volets (CSS)",
       seconds_card_color: "Couleur du volet des secondes (CSS)",
       digit_color: "Couleur des chiffres (CSS)",
+      seconds_digit_color: "Couleur des chiffres des secondes (CSS)",
       separator_color: "Couleur des deux-points (CSS)",
     };
     const bool = (name) => ({ name, default: DEFAULTS[name], selector: { boolean: {} } });
@@ -124,6 +125,7 @@ class FlipClockCard extends HTMLElement {
         text("card_color"),
         text("seconds_card_color"),
         text("digit_color"),
+        text("seconds_digit_color"),
         text("separator_color"),
       ],
       computeLabel: (field) => labels[field.name],
@@ -200,9 +202,11 @@ class FlipClockCard extends HTMLElement {
       if (i) this._clock.insertAdjacentHTML("beforeend", `<div class="sep"><i></i><i></i></div>`);
       this._units.push(this._createUnit());
     }
-    // Sans valeur, le volet des secondes garde la couleur des autres.
-    if (c.show_seconds && c.seconds_card_color) {
-      this._units[2].el.style.setProperty("--fc-card", c.seconds_card_color);
+    // Sans valeur, les secondes gardent les couleurs des autres volets.
+    if (c.show_seconds) {
+      const { style } = this._units[2].el;
+      if (c.seconds_card_color) style.setProperty("--fc-card", c.seconds_card_color);
+      if (c.seconds_digit_color) style.setProperty("--fc-digit", c.seconds_digit_color);
     }
     if (this.isConnected) {
       this._resize.disconnect();
