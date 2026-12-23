@@ -15,25 +15,35 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 const FLIP_MS = 600;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // Jetons de date_format ; le texte entre [crochets] est affiché tel quel.
 const DATE_TOKENS = /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D/g;
 
-// Polices proposées dans l'éditeur visuel (toute autre valeur CSS est acceptée).
+// Polices proposées dans l'éditeur visuel (label : clé de traduction ou nom).
 const FONTS = [
-  { value: "sans-serif", label: "Sans empattement" },
-  { value: "serif", label: "Avec empattements" },
-  { value: "monospace", label: "Chasse fixe" },
-  { value: "cursive", label: "Manuscrite" },
-  { value: "Impact, 'Arial Narrow', sans-serif", label: "Impact (condensée)" },
+  { value: "sans-serif", label: "font_sans" },
+  { value: "serif", label: "font_serif" },
+  { value: "monospace", label: "font_mono" },
+  { value: "cursive", label: "font_cursive" },
+  { value: "Impact, 'Arial Narrow', sans-serif", label: "Impact" },
   { value: "Georgia, serif", label: "Georgia" },
   { value: "'Courier New', monospace", label: "Courier New" },
 ];
 
+// Couleurs de chaque thème ; ce qui manque vient de DEFAULTS.
+const THEMES = {
+  classic: {},
+  white: { card_color: "#f2f2f2", digit_color: "#262626" },
+  orange: { card_color: "#d9541e", digit_color: "#fff3e0" },
+  red: { card_color: "#a31621", digit_color: "#ffffff" },
+  transparent: { card_color: "transparent", digit_color: "var(--primary-text-color, #333)" },
+};
+
 const DEFAULTS = {
+  clock_theme: "classic",
   show_date: false,
   date_format: "dddd D MMMM YYYY",
   date_size: 100,
@@ -55,8 +65,8 @@ const STYLE = `
   :host { display: block; }
   ha-card { display: block; padding: 16px; box-sizing: border-box; }
   ha-card.bare { background: none; border: none; box-shadow: none; backdrop-filter: none; }
-  .date { margin-bottom: .12em; text-align: center; line-height: 1.2; color: var(--fc-date); }
-  .date span { display: inline-block; font-weight: 500; white-space: nowrap; }
+  .date { margin-bottom: .12em; text-align: center; line-height: 0; color: var(--fc-date); }
+  .date span { display: inline-block; line-height: 1.2; font-weight: 500; white-space: nowrap; }
   .clock { display: flex; justify-content: center; align-items: center; margin: 0 auto; }
   .sep { width: .37em; display: flex; flex-direction: column; align-items: center; gap: .3em; }
   .sep i { width: .098em; height: .098em; background: var(--fc-sep); }
@@ -82,6 +92,13 @@ const STYLE = `
   @keyframes fall { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
   @keyframes land { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
   @keyframes shade { from { opacity: 0; } to { opacity: .5; } }
+  /* Thème transparent : pas de décor, et les volets fixes s'effacent derrière le volet mobile. */
+  .clear .unit { box-shadow: none; }
+  .clear .half { background-image: none; }
+  .clear .half::after, .clear .seam, .clear .hinge { display: none; }
+  .clear .flip .top:not(.flap) { animation: gone ${FLIP_MS / 2}ms; }
+  .clear .flip .bottom:not(.flap) { animation: gone ${FLIP_MS / 2}ms ${FLIP_MS / 2}ms forwards; }
+  @keyframes gone { from, to { visibility: hidden; } }
   .seam { position: absolute; left: 0; right: 0; top: 50%; height: .02em; margin-top: -.01em;
           background: linear-gradient(#151515 55%, #777 55%); }
   .hinge { position: absolute; top: 50%; width: .06em; height: .27em; margin-top: -.135em;
@@ -89,6 +106,276 @@ const STYLE = `
              #444 42%, #777 50%, #333 58%, #a59f9f 60%, #f4f0f0 76%, #b9b3b3 95%, #1a1a1a 95%); }
   .hinge.l { left: 0; } .hinge.r { right: 0; }
 `;
+
+const COLORS = [
+  "card_color",
+  "digit_color",
+  "seconds_card_color",
+  "seconds_digit_color",
+  "separator_color",
+  "date_color",
+];
+
+const TRANSLATIONS = {
+  fr: {
+    section_time: "Heure",
+    section_date: "Date",
+    section_look: "Apparence",
+    section_colors: "Couleurs",
+    section_fonts: "Polices et tailles",
+    clock_theme: "Thème de l'horloge",
+    theme_classic: "Noir classique",
+    theme_white: "Blanc",
+    theme_orange: "Rétro orange",
+    theme_red: "Rouge aéroport",
+    theme_transparent: "Transparent",
+    show_seconds: "Afficher les secondes",
+    leading_zero: "Zéro devant l'heure (09)",
+    time_format: "Format de l'heure",
+    hours_24: "24 heures",
+    hours_12: "12 heures",
+    time_zone: "Fuseau horaire (ex. Europe/Paris)",
+    show_date: "Afficher la date au-dessus de l'heure",
+    date_format: "Format de la date (ex. dddd D MMMM YYYY)",
+    animation: "Animation des volets",
+    background: "Fond de la carte",
+    max_width: "Largeur maximale",
+    card_color: "Volets",
+    digit_color: "Chiffres",
+    seconds_card_color: "Volet des secondes",
+    seconds_digit_color: "Chiffres des secondes",
+    separator_color: "Deux-points",
+    date_color: "Date",
+    digit_font: "Police des chiffres",
+    digit_size: "Taille des chiffres",
+    date_font: "Police de la date",
+    date_size: "Taille de la date",
+    font_sans: "Sans empattement",
+    font_serif: "Avec empattements",
+    font_mono: "Chasse fixe",
+    font_cursive: "Manuscrite",
+    reset: "Rétablir la couleur du thème :",
+  },
+  en: {
+    section_time: "Time",
+    section_date: "Date",
+    section_look: "Appearance",
+    section_colors: "Colors",
+    section_fonts: "Fonts and sizes",
+    clock_theme: "Clock theme",
+    theme_classic: "Classic black",
+    theme_white: "White",
+    theme_orange: "Retro orange",
+    theme_red: "Airport red",
+    theme_transparent: "Transparent",
+    show_seconds: "Show seconds",
+    leading_zero: "Leading zero (09)",
+    time_format: "Time format",
+    hours_24: "24-hour",
+    hours_12: "12-hour",
+    time_zone: "Time zone (e.g. Europe/Paris)",
+    show_date: "Show the date above the time",
+    date_format: "Date format (e.g. dddd D MMMM YYYY)",
+    animation: "Flip animation",
+    background: "Card background",
+    max_width: "Maximum width",
+    card_color: "Flaps",
+    digit_color: "Digits",
+    seconds_card_color: "Seconds flap",
+    seconds_digit_color: "Seconds digits",
+    separator_color: "Colons",
+    date_color: "Date",
+    digit_font: "Digit font",
+    digit_size: "Digit size",
+    date_font: "Date font",
+    date_size: "Date size",
+    font_sans: "Sans serif",
+    font_serif: "Serif",
+    font_mono: "Monospace",
+    font_cursive: "Handwriting",
+    reset: "Restore the theme color:",
+  },
+};
+
+const isSet = (value) => value !== undefined && value !== null && value !== "";
+const toHex = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+
+// Ordre de priorité : réglages de l'utilisateur, puis thème, puis valeurs par défaut.
+const baseConfig = (theme) => ({ ...DEFAULTS, ...THEMES[theme || DEFAULTS.clock_theme] });
+
+class FlipClockCardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" }).innerHTML = `
+      <style>
+        .reset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px;
+                 color: var(--secondary-text-color); font-size: 14px; }
+        .reset[hidden] { display: none; }
+        button { font: inherit; color: var(--primary-text-color); background: none; cursor: pointer;
+                 border: 1px solid var(--divider-color); border-radius: 16px; padding: 6px 12px; }
+      </style>
+      <div class="form"></div><div class="reset" hidden></div><span hidden></span>`;
+  }
+
+  setConfig(config) {
+    this._config = config;
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._form) this._form.hass = hass;
+    const language = hass?.locale?.language || hass?.language || "en";
+    const lang = language.startsWith("fr") ? "fr" : "en";
+    if (lang !== this._lang) {
+      this._lang = lang;
+      this._schema = null;
+      this._render();
+    }
+  }
+
+  async connectedCallback() {
+    if (!this._form) {
+      if (!customElements.get("ha-form")) {
+        // ha-form est chargé à la demande : ouvrir un éditeur natif suffit à l'obtenir.
+        const helpers = await window.loadCardHelpers?.();
+        const card = await helpers?.createCardElement({ type: "entities", entities: [] });
+        await card?.constructor.getConfigElement?.();
+        await customElements.whenDefined("ha-form");
+      }
+      if (this._form) return;
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (field) => this._t(field.name);
+      this._form.addEventListener("value-changed", (ev) => {
+        ev.stopPropagation();
+        this._valueChanged(ev.detail.value);
+      });
+      this.shadowRoot.querySelector(".form").append(this._form);
+    }
+    this._render();
+  }
+
+  _t(key) {
+    return TRANSLATIONS[this._lang || "en"][key] || key;
+  }
+
+  _buildSchema() {
+    const t = (key) => this._t(key);
+    const field = (type, options = {}) => (name) => ({ name, selector: { [type]: options } });
+    const bool = field("boolean");
+    const text = field("text");
+    const color = field("color_rgb");
+    const number = (name, min, max, step, unit) =>
+      field("number", { min, max, step, mode: "box", unit_of_measurement: unit })(name);
+    const select = (name, options, custom = false) =>
+      field("select", { mode: "dropdown", custom_value: custom, options })(name);
+    const fonts = FONTS.map(({ value, label }) => ({ value, label: t(label) }));
+    const grid = (...schema) => ({ type: "grid", name: "", flatten: true, schema });
+    const section = (title, icon, schema) => ({
+      type: "expandable",
+      name: "",
+      flatten: true,
+      title: t(title),
+      icon,
+      schema,
+    });
+
+    return [
+      select(
+        "clock_theme",
+        Object.keys(THEMES).map((value) => ({ value, label: t(`theme_${value}`) }))
+      ),
+      section("section_time", "mdi:clock-outline", [
+        grid(bool("show_seconds"), bool("leading_zero")),
+        select("time_format", [
+          { value: "24", label: t("hours_24") },
+          { value: "12", label: t("hours_12") },
+        ]),
+        text("time_zone"),
+      ]),
+      section("section_date", "mdi:calendar", [bool("show_date"), text("date_format")]),
+      section("section_colors", "mdi:palette", [grid(...COLORS.map(color))]),
+      section("section_fonts", "mdi:format-font", [
+        select("digit_font", fonts, true),
+        number("digit_size", 25, 125, 5, "%"),
+        select("date_font", fonts, true),
+        number("date_size", 25, 400, 5, "%"),
+      ]),
+      section("section_look", "mdi:tune", [
+        grid(bool("animation"), bool("background")),
+        number("max_width", 100, 2000, 10, "px"),
+      ]),
+    ];
+  }
+
+  // Convertit n'importe quelle couleur CSS (nom, hex, variable du thème) en [r, g, b].
+  _toRgb(color) {
+    const probe = this.shadowRoot.querySelector("span");
+    probe.style.color = "";
+    probe.style.color = color;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = getComputedStyle(probe).color;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  }
+
+  _render() {
+    if (!this._form || !this._config || !this._lang) return;
+    const config = Object.fromEntries(Object.entries(this._config).filter(([, v]) => isSet(v)));
+    const data = { ...baseConfig(config.clock_theme), ...config };
+    data.time_format = String(data.time_format);
+    data.seconds_card_color ??= data.card_color;
+    data.seconds_digit_color ??= data.digit_color;
+    for (const key of COLORS) data[key] = this._toRgb(data[key]);
+    this._data = data;
+
+    this._schema ??= this._buildSchema();
+    this._form.hass = this._hass;
+    this._form.schema = this._schema;
+    this._form.data = data;
+
+    const reset = this.shadowRoot.querySelector(".reset");
+    const custom = COLORS.filter((key) => isSet(config[key]));
+    reset.hidden = !custom.length;
+    reset.replaceChildren(
+      this._t("reset"),
+      ...custom.map((key) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = `↺ ${this._t(key)}`;
+        button.addEventListener("click", () => {
+          const next = { ...this._config };
+          delete next[key];
+          this._save(next);
+        });
+        return button;
+      })
+    );
+  }
+
+  _valueChanged(value) {
+    const next = { ...this._config };
+    // Seuls les champs modifiés sont écrits, pour garder un YAML court.
+    for (const key of Object.keys({ ...this._data, ...value })) {
+      const after = value[key];
+      if (JSON.stringify(after) === JSON.stringify(this._data[key])) continue;
+      const isColor = COLORS.includes(key) && Array.isArray(after);
+      if (!isSet(after) || (!isColor && after === DEFAULTS[key])) delete next[key];
+      else next[key] = isColor ? toHex(after) : after;
+    }
+    this._save(next);
+  }
+
+  _save(config) {
+    this._config = config;
+    this._render();
+    this.dispatchEvent(
+      new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true })
+    );
+  }
+}
 
 class FlipClockCard extends HTMLElement {
   constructor() {
@@ -109,84 +396,17 @@ class FlipClockCard extends HTMLElement {
     return { show_seconds: true };
   }
 
-  // Éditeur visuel natif de Home Assistant.
-  static getConfigForm() {
-    const labels = {
-      show_date: "Afficher la date au-dessus de l'heure",
-      date_format: "Format de la date (ex. dddd D MMMM YYYY)",
-      date_size: "Taille de la date (%)",
-      date_font: "Police de la date",
-      date_color: "Couleur de la date (CSS)",
-      show_seconds: "Afficher les secondes",
-      time_format: "Format de l'heure",
-      leading_zero: "Zéro devant l'heure (09)",
-      animation: "Animation des volets",
-      background: "Afficher le fond de la carte",
-      max_width: "Largeur maximale (px)",
-      time_zone: "Fuseau horaire (ex. Europe/Paris)",
-      card_color: "Couleur des volets (CSS)",
-      seconds_card_color: "Couleur du volet des secondes (CSS)",
-      digit_font: "Police des chiffres",
-      digit_size: "Taille des chiffres (%)",
-      digit_color: "Couleur des chiffres (CSS)",
-      seconds_digit_color: "Couleur des chiffres des secondes (CSS)",
-      separator_color: "Couleur des deux-points (CSS)",
-    };
-    const bool = (name) => ({ name, default: DEFAULTS[name], selector: { boolean: {} } });
-    const text = (name) => ({ name, selector: { text: {} } });
-    const percent = (name, max) => ({
-      name,
-      default: DEFAULTS[name],
-      selector: { number: { min: 25, max, step: 5, mode: "box", unit_of_measurement: "%" } },
-    });
-    const font = (name) => ({
-      name,
-      selector: { select: { mode: "dropdown", custom_value: true, options: FONTS } },
-    });
-    return {
-      schema: [
-        bool("show_date"),
-        { ...text("date_format"), default: DEFAULTS.date_format },
-        percent("date_size", 400),
-        bool("show_seconds"),
-        bool("leading_zero"),
-        bool("animation"),
-        bool("background"),
-        {
-          name: "time_format",
-          default: DEFAULTS.time_format,
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: [
-                { value: "24", label: "24 heures" },
-                { value: "12", label: "12 heures" },
-              ],
-            },
-          },
-        },
-        {
-          name: "max_width",
-          default: DEFAULTS.max_width,
-          selector: { number: { min: 100, max: 2000, step: 10, mode: "box" } },
-        },
-        text("time_zone"),
-        font("date_font"),
-        text("date_color"),
-        text("card_color"),
-        text("seconds_card_color"),
-        font("digit_font"),
-        percent("digit_size", 125),
-        text("digit_color"),
-        text("seconds_digit_color"),
-        text("separator_color"),
-      ],
-      computeLabel: (field) => labels[field.name],
-    };
+  static getConfigElement() {
+    return document.createElement("flip-clock-card-editor");
   }
 
   setConfig(config) {
-    const merged = { ...DEFAULTS, ...config };
+    const theme = config.clock_theme || DEFAULTS.clock_theme;
+    if (!Object.hasOwn(THEMES, theme)) {
+      throw new Error(`clock_theme doit valoir ${Object.keys(THEMES).join(", ")}`);
+    }
+    const custom = Object.entries(config).filter(([, value]) => isSet(value));
+    const merged = { ...baseConfig(theme), ...Object.fromEntries(custom) };
     merged.time_format = String(merged.time_format);
     if (!["12", "24"].includes(merged.time_format)) {
       throw new Error("time_format doit valoir 12 ou 24");
@@ -256,6 +476,7 @@ class FlipClockCard extends HTMLElement {
     }<div class="clock" role="timer"></div></div></ha-card>`;
     const card = (this._card = root.querySelector("ha-card"));
     card.classList.toggle("bare", !c.background);
+    card.classList.toggle("clear", c.clock_theme === "transparent");
     card.style.setProperty("--fc-card", c.card_color);
     card.style.setProperty("--fc-digit", c.digit_color);
     card.style.setProperty("--fc-sep", c.separator_color);
@@ -488,6 +709,7 @@ class FlipClockCard extends HTMLElement {
 
 if (!customElements.get("flip-clock-card")) {
   customElements.define("flip-clock-card", FlipClockCard);
+  customElements.define("flip-clock-card-editor", FlipClockCardEditor);
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "flip-clock-card",

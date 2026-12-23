@@ -8,7 +8,8 @@ Horloge à volets rétro pour les tableaux de bord Home Assistant.
 - Date facultative au-dessus de l'heure, au format de votre choix
 - S'adapte à la largeur disponible
 - Aucune dépendance, aucune police à charger
-- Éditeur visuel
+- Cinq thèmes prêts à l'emploi
+- Éditeur visuel en français et en anglais
 
 ## Intégration à Home Assistant
 
@@ -62,6 +63,7 @@ type: custom:flip-clock-card
 
 | Option | Défaut | Description |
 | --- | --- | --- |
+| `clock_theme` | `classic` | Thème de couleurs (voir [Thèmes](#thèmes)) |
 | `show_date` | `false` | Affiche la date au-dessus de l'heure |
 | `date_format` | `dddd D MMMM YYYY` | Format de la date (voir [Format de la date](#format-de-la-date)) |
 | `date_size` | `100` | Taille de la date, en % (`50` = deux fois plus petite). Limitée à la largeur de l'horloge |
@@ -74,13 +76,33 @@ type: custom:flip-clock-card
 | `background` | `false` | Affiche le fond de carte du thème |
 | `max_width` | `600` | Largeur maximale de l'horloge, en pixels |
 | `time_zone` | selon le profil | Fuseau horaire, par exemple `Europe/Paris` |
-| `card_color` | `#2b2b2b` | Couleur des volets |
+| `card_color` | selon le thème | Couleur des volets |
 | `seconds_card_color` | comme `card_color` | Couleur du volet des secondes |
 | `digit_font` | chiffres intégrés | Police des chiffres (voir [Polices](#polices)) |
 | `digit_size` | `100` | Taille des chiffres, en %. Limitée à la taille du volet (environ 125 % avec les chiffres intégrés) |
-| `digit_color` | `#e8e6e8` | Couleur des chiffres |
+| `digit_color` | selon le thème | Couleur des chiffres |
 | `seconds_digit_color` | comme `digit_color` | Couleur des chiffres des secondes |
 | `separator_color` | couleur du texte du thème | Couleur des deux-points |
+
+### Thèmes
+
+![Thèmes](images/themes.png)
+
+| `clock_theme` | Aspect |
+| --- | --- |
+| `classic` | Noir classique |
+| `white` | Blanc |
+| `orange` | Rétro orange |
+| `red` | Rouge aéroport |
+| `transparent` | Chiffres seuls, sans volets |
+
+Les couleurs que vous réglez vous-même restent prioritaires sur celles du thème :
+
+```yaml
+type: custom:flip-clock-card
+clock_theme: red
+seconds_card_color: navy
+```
 
 ### Format de la date
 
