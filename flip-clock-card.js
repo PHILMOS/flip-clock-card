@@ -15,7 +15,7 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 const FLIP_MS = 600;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -82,6 +82,8 @@ class FlipClockCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._units = [];
+    // Une police chargée après coup change la largeur de la date.
+    this._onFonts = () => this._fitDate();
   }
 
   static getStubConfig() {
@@ -94,6 +96,7 @@ class FlipClockCard extends HTMLElement {
       show_date: "Afficher la date au-dessus de l'heure",
       date_format: "Format de la date (ex. dddd D MMMM YYYY)",
       date_size: "Taille de la date (%)",
+      date_font: "Police de la date",
       date_color: "Couleur de la date (CSS)",
       show_seconds: "Afficher les secondes",
       time_format: "Format de l'heure",
@@ -142,6 +145,24 @@ class FlipClockCard extends HTMLElement {
           selector: { number: { min: 100, max: 2000, step: 10, mode: "box" } },
         },
         text("time_zone"),
+        {
+          name: "date_font",
+          selector: {
+            select: {
+              mode: "dropdown",
+              custom_value: true,
+              options: [
+                { value: "sans-serif", label: "Sans empattement" },
+                { value: "serif", label: "Avec empattements" },
+                { value: "monospace", label: "Chasse fixe" },
+                { value: "cursive", label: "Manuscrite" },
+                { value: "Impact, 'Arial Narrow', sans-serif", label: "Impact (condensée)" },
+                { value: "Georgia, serif", label: "Georgia" },
+                { value: "'Courier New', monospace", label: "Courier New" },
+              ],
+            },
+          },
+        },
         text("date_color"),
         text("card_color"),
         text("seconds_card_color"),
@@ -201,6 +222,7 @@ class FlipClockCard extends HTMLElement {
   }
 
   connectedCallback() {
+    document.fonts?.addEventListener("loadingdone", this._onFonts);
     this._resize = new ResizeObserver(() => this._fit());
     if (this._card) {
       this._resize.observe(this._card);
@@ -211,6 +233,7 @@ class FlipClockCard extends HTMLElement {
 
   disconnectedCallback() {
     clearTimeout(this._timer);
+    document.fonts?.removeEventListener("loadingdone", this._onFonts);
     this._resize?.disconnect();
   }
 
@@ -230,6 +253,8 @@ class FlipClockCard extends HTMLElement {
 
     this._face = root.querySelector(".face");
     this._date = root.querySelector(".date span");
+    // Sans valeur, la date garde la police du thème.
+    if (this._date && c.date_font) this._date.style.fontFamily = c.date_font;
     this._dateKey = null;
     this._clock = root.querySelector(".clock");
     this._units = [];

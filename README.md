@@ -65,6 +65,7 @@ type: custom:flip-clock-card
 | `show_date` | `false` | Affiche la date au-dessus de l'heure |
 | `date_format` | `dddd D MMMM YYYY` | Format de la date (voir [Format de la date](#format-de-la-date)) |
 | `date_size` | `100` | Taille de la date, en % (`50` = deux fois plus petite). Limitée à la largeur de l'horloge |
+| `date_font` | police du thème | Police de la date (voir [Police de la date](#police-de-la-date)) |
 | `date_color` | couleur du texte du thème | Couleur de la date |
 | `show_seconds` | `true` | Affiche les secondes |
 | `time_format` | `"24"` | `"24"` ou `"12"` |
@@ -93,6 +94,26 @@ Les noms des jours et des mois suivent la langue de votre profil Home Assistant.
 
 Le texte entre crochets est affiché tel quel : `[Nous sommes le] D MMMM` donne « Nous sommes le 5 décembre ».
 La première lettre est toujours mise en majuscule.
+
+### Police de la date
+
+`date_font` accepte toute valeur CSS `font-family` :
+
+```yaml
+type: custom:flip-clock-card
+show_date: true
+date_font: "Georgia, serif"
+```
+
+La police doit être installée sur l'appareil qui affiche la carte, sinon la suivante de la liste est utilisée.
+Pour avoir la même partout, chargez-la comme ressource. Exemple avec Oswald, de Google Fonts :
+
+1. **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource**
+   - URL : `https://fonts.googleapis.com/css2?family=Oswald:wght@500&display=swap`
+   - Type : **Feuille de style**
+2. Dans la carte : `date_font: "Oswald, sans-serif"`
+
+Cette méthode demande un accès à Internet et contacte les serveurs de Google.
 
 ## Exemples
 
