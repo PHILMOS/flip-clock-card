@@ -15,12 +15,23 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const FLIP_MS = 600;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // Jetons de date_format ; le texte entre [crochets] est affiché tel quel.
 const DATE_TOKENS = /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D/g;
+
+// Polices proposées dans l'éditeur visuel (toute autre valeur CSS est acceptée).
+const FONTS = [
+  { value: "sans-serif", label: "Sans empattement" },
+  { value: "serif", label: "Avec empattements" },
+  { value: "monospace", label: "Chasse fixe" },
+  { value: "cursive", label: "Manuscrite" },
+  { value: "Impact, 'Arial Narrow', sans-serif", label: "Impact (condensée)" },
+  { value: "Georgia, serif", label: "Georgia" },
+  { value: "'Courier New', monospace", label: "Courier New" },
+];
 
 const DEFAULTS = {
   show_date: false,
@@ -59,6 +70,7 @@ const STYLE = `
   .bottom { bottom: 0; border-radius: 0 0 .085em .085em; transform-origin: 50% 0;
             background-image: linear-gradient(rgba(255,255,255,.02), rgba(255,255,255,.06)); }
   .bottom svg { bottom: 0; }
+  .half text { font-weight: 700; font-synthesis: none; letter-spacing: 0; text-anchor: middle; }
   .half::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; }
   .flap { visibility: hidden; }
   .flip .flap { visibility: visible; }
@@ -82,8 +94,14 @@ class FlipClockCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._units = [];
-    // Une police chargée après coup change la largeur de la date.
-    this._onFonts = () => this._fitDate();
+    // Une police chargée après coup change les dimensions du texte.
+    this._onFonts = () => {
+      this._fitDate();
+      if (!this._config?.digit_font) return;
+      this._metrics = null;
+      this._units.forEach((unit) => (unit.value = null));
+      this._tick();
+    };
   }
 
   static getStubConfig() {
@@ -107,12 +125,17 @@ class FlipClockCard extends HTMLElement {
       time_zone: "Fuseau horaire (ex. Europe/Paris)",
       card_color: "Couleur des volets (CSS)",
       seconds_card_color: "Couleur du volet des secondes (CSS)",
+      digit_font: "Police des chiffres",
       digit_color: "Couleur des chiffres (CSS)",
       seconds_digit_color: "Couleur des chiffres des secondes (CSS)",
       separator_color: "Couleur des deux-points (CSS)",
     };
     const bool = (name) => ({ name, default: DEFAULTS[name], selector: { boolean: {} } });
     const text = (name) => ({ name, selector: { text: {} } });
+    const font = (name) => ({
+      name,
+      selector: { select: { mode: "dropdown", custom_value: true, options: FONTS } },
+    });
     return {
       schema: [
         bool("show_date"),
@@ -145,27 +168,11 @@ class FlipClockCard extends HTMLElement {
           selector: { number: { min: 100, max: 2000, step: 10, mode: "box" } },
         },
         text("time_zone"),
-        {
-          name: "date_font",
-          selector: {
-            select: {
-              mode: "dropdown",
-              custom_value: true,
-              options: [
-                { value: "sans-serif", label: "Sans empattement" },
-                { value: "serif", label: "Avec empattements" },
-                { value: "monospace", label: "Chasse fixe" },
-                { value: "cursive", label: "Manuscrite" },
-                { value: "Impact, 'Arial Narrow', sans-serif", label: "Impact (condensée)" },
-                { value: "Georgia, serif", label: "Georgia" },
-                { value: "'Courier New', monospace", label: "Courier New" },
-              ],
-            },
-          },
-        },
+        font("date_font"),
         text("date_color"),
         text("card_color"),
         text("seconds_card_color"),
+        font("digit_font"),
         text("digit_color"),
         text("seconds_digit_color"),
         text("separator_color"),
@@ -257,6 +264,10 @@ class FlipClockCard extends HTMLElement {
     if (this._date && c.date_font) this._date.style.fontFamily = c.date_font;
     this._dateKey = null;
     this._clock = root.querySelector(".clock");
+    // Sans valeur (ou si elle est invalide), les chiffres intégrés sont utilisés.
+    this._metrics = null;
+    this._customFont = !!c.digit_font && CSS.supports("font-family", c.digit_font);
+    if (this._customFont) this._clock.style.fontFamily = c.digit_font;
     this._units = [];
     const count = c.show_seconds ? 3 : 2;
     for (let i = 0; i < count; i++) {
@@ -418,14 +429,48 @@ class FlipClockCard extends HTMLElement {
   _draw(half, value) {
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", "0 0 266 266");
-    const centers = value.length === 1 ? [133] : [83, 183];
+    const metrics = this._customFont ? this._measureFont() : null;
+    const pitch = metrics ? metrics.pitch : 100;
     [...value].forEach((digit, i) => {
-      const path = document.createElementNS(SVG_NS, "path");
-      path.setAttribute("d", DIGITS[digit]);
-      path.setAttribute("transform", `translate(${centers[i]} 135)`);
-      svg.append(path);
+      const x = 133 + (i - (value.length - 1) / 2) * pitch;
+      let shape;
+      if (metrics) {
+        shape = document.createElementNS(SVG_NS, "text");
+        shape.textContent = digit;
+        shape.setAttribute("x", x);
+        shape.setAttribute("y", metrics.baseline);
+        shape.setAttribute("font-size", metrics.size);
+      } else {
+        shape = document.createElementNS(SVG_NS, "path");
+        shape.setAttribute("d", DIGITS[digit]);
+        shape.setAttribute("transform", `translate(${x} 135)`);
+      }
+      svg.append(shape);
     });
     half.replaceChildren(svg);
+  }
+
+  // Taille maximale à laquelle deux chiffres tiennent, centrés, dans un volet.
+  _measureFont() {
+    if (this._metrics) return this._metrics;
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = `700 100px ${getComputedStyle(this._clock).fontFamily}`;
+    let ascent = 0;
+    let descent = 0;
+    let advance = 0;
+    for (const digit of "0123456789") {
+      const m = ctx.measureText(digit);
+      ascent = Math.max(ascent, m.actualBoundingBoxAscent);
+      descent = Math.max(descent, m.actualBoundingBoxDescent);
+      advance = Math.max(advance, m.width);
+    }
+    const scale = Math.min(190 / (ascent + descent), 113 / advance);
+    this._metrics = {
+      size: 100 * scale,
+      baseline: 133 + ((ascent - descent) / 2) * scale,
+      pitch: Math.min(113, Math.max(advance * scale, 100)),
+    };
+    return this._metrics;
   }
 }
 
