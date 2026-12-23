@@ -1,45 +1,47 @@
 # Flip Clock Card
 
-Horloge à volets rétro pour les tableaux de bord Home Assistant.
+**English** · [Français](README.fr.md)
 
-![Aperçu](images/preview.png)
+A retro flip clock for Home Assistant dashboards.
 
-- Animation de bascule à chaque changement
-- Date facultative au-dessus de l'heure, au format de votre choix
-- S'adapte à la largeur disponible
-- Aucune dépendance, aucune police à charger
-- Ligne d'information sous l'heure : température, réveil, météo…
-- Mode nuit selon l'heure, le soleil ou une entité
-- Actions au toucher : appui simple, appui long, double appui
-- Cinq thèmes prêts à l'emploi
-- Éditeur visuel en français et en anglais
+![Preview](images/preview.png)
 
-## Intégration à Home Assistant
+- Flip animation on every change
+- Optional date above the time, in the format you choose
+- Adapts to the available width
+- No dependencies, no fonts to load
+- Information line below the time: temperature, alarm, weather…
+- Night mode based on a schedule, the sun or an entity
+- Touch actions: tap, hold, double tap
+- Five built-in themes
+- Visual editor in English and French
 
-### Avec HACS (recommandé)
+## Installation
 
-[![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=PHILMOS&repository=flip-clock-card&category=plugin)
+### With HACS (recommended)
 
-Cliquez sur le bouton ci-dessus, ou :
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=PHILMOS&repository=flip-clock-card&category=plugin)
 
-1. Ouvrez **HACS → ⋮ → Dépôts personnalisés**.
-2. Ajoutez `https://github.com/PHILMOS/flip-clock-card` avec le type **Dashboard**.
-3. Cherchez **Flip Clock Card** et cliquez sur **Télécharger**.
-4. Rechargez la page avec Ctrl+F5.
+Click the button above, or:
 
-HACS ajoute normalement la ressource automatiquement, sauf si vos ressources sont gérées en YAML (voir plus bas).
+1. Open **HACS → ⋮ → Custom repositories**.
+2. Add `https://github.com/PHILMOS/flip-clock-card` with the type **Dashboard**.
+3. Search for **Flip Clock Card** and click **Download**.
+4. Reload the page with Ctrl+F5.
 
-### Sans HACS
+HACS normally adds the resource for you, unless your resources are managed in YAML (see below).
 
-1. Copiez [`flip-clock-card.js`](flip-clock-card.js) dans le dossier `www` de votre configuration (`/config/www/`). Si vous venez de créer ce dossier, redémarrez Home Assistant.
-2. Allez dans **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource**. Si « Ressources » n'apparaît pas, activez le mode avancé dans votre profil.
-   - URL : `/local/flip-clock-card.js?v=1`
-   - Type : **Module JavaScript**
-3. Rechargez la page avec Ctrl+F5.
+### Without HACS
 
-### Ressources gérées en YAML
+1. Copy [`flip-clock-card.js`](flip-clock-card.js) to the `www` folder of your configuration (`/config/www/`). If you have just created this folder, restart Home Assistant.
+2. Go to **Settings → Dashboards → ⋮ → Resources → Add resource**. If "Resources" is missing, turn on advanced mode in your profile.
+   - URL: `/local/flip-clock-card.js?v=1`
+   - Type: **JavaScript module**
+3. Reload the page with Ctrl+F5.
 
-Dans `configuration.yaml` :
+### Resources managed in YAML
+
+In `configuration.yaml`:
 
 ```yaml
 lovelace:
@@ -48,86 +50,86 @@ lovelace:
       type: module
 ```
 
-Avec HACS, l'URL est `/hacsfiles/flip-clock-card/flip-clock-card.js`.
+With HACS, the URL is `/hacsfiles/flip-clock-card/flip-clock-card.js`.
 
-### Ajouter la carte au tableau de bord
+### Add the card to a dashboard
 
-1. Ouvrez votre tableau de bord et cliquez sur **Modifier → Ajouter une carte**.
-2. Cherchez **Flip Clock Card**.
-3. Réglez les options dans l'éditeur visuel, puis enregistrez.
+1. Open your dashboard and click **Edit → Add card**.
+2. Search for **Flip Clock Card**.
+3. Set the options in the visual editor, then save.
 
-Ou, avec une carte **Manuel** :
+Or, with a **Manual** card:
 
 ```yaml
 type: custom:flip-clock-card
 ```
 
-<img src="images/editeur.png" alt="Éditeur visuel de la carte" width="600">
+<img src="images/editeur.png" alt="Visual editor of the card (shown in French)" width="600">
 
 ## Options
 
-| Option | Défaut | Description |
+| Option | Default | Description |
 | --- | --- | --- |
-| `clock_theme` | `classic` | Thème de couleurs (voir [Thèmes](#thèmes)) |
-| `show_date` | `false` | Affiche la date au-dessus de l'heure |
-| `date_format` | `dddd D MMMM YYYY` | Format de la date (voir [Format de la date](#format-de-la-date)) |
-| `date_size` | `100` | Taille de la date, en % (`50` = deux fois plus petite). Limitée à la largeur de l'horloge |
-| `date_font` | police du thème | Police de la date (voir [Polices](#polices)) |
-| `date_color` | couleur du texte du thème | Couleur de la date |
-| `show_seconds` | `true` | Affiche les secondes |
-| `time_format` | `"24"` | `"24"` ou `"12"` |
-| `leading_zero` | `true` | `09` au lieu de `9` |
-| `animation` | `true` | Animation des volets (coupée si l'appareil demande de réduire les animations) |
-| `background` | `false` | Affiche le fond de carte du thème |
-| `max_width` | `600` | Largeur maximale de l'horloge, en pixels |
-| `time_zone` | selon le profil | Fuseau horaire, par exemple `Europe/Paris` |
-| `card_color` | selon le thème | Couleur des volets |
-| `seconds_card_color` | comme `card_color` | Couleur du volet des secondes |
-| `digit_font` | chiffres intégrés | Police des chiffres (voir [Polices](#polices)) |
-| `digit_size` | `100` | Taille des chiffres, en %. Limitée à la taille du volet (environ 125 % avec les chiffres intégrés) |
-| `digit_color` | selon le thème | Couleur des chiffres |
-| `seconds_digit_color` | comme `digit_color` | Couleur des chiffres des secondes |
-| `separator_color` | couleur du texte du thème | Couleur des deux-points |
+| `clock_theme` | `classic` | Color theme (see [Themes](#themes)) |
+| `show_date` | `false` | Shows the date above the time |
+| `date_format` | `dddd D MMMM YYYY` | Date format (see [Date format](#date-format)) |
+| `date_size` | `100` | Date size, in % (`50` = half the size). Limited to the width of the clock |
+| `date_font` | theme font | Date font (see [Fonts](#fonts)) |
+| `date_color` | theme text color | Date color |
+| `show_seconds` | `true` | Shows the seconds |
+| `time_format` | `"24"` | `"24"` or `"12"` |
+| `leading_zero` | `true` | `09` instead of `9` |
+| `animation` | `true` | Flip animation (off when the device asks for reduced motion) |
+| `background` | `false` | Shows the theme's card background |
+| `max_width` | `600` | Maximum width of the clock, in pixels |
+| `time_zone` | from your profile | Time zone, for example `Europe/Paris` |
+| `card_color` | from the theme | Flap color |
+| `seconds_card_color` | same as `card_color` | Color of the seconds flap |
+| `digit_font` | built-in digits | Digit font (see [Fonts](#fonts)) |
+| `digit_size` | `100` | Digit size, in %. Limited to the size of the flap (about 125% with the built-in digits) |
+| `digit_color` | from the theme | Digit color |
+| `seconds_digit_color` | same as `digit_color` | Color of the seconds digits |
+| `separator_color` | theme text color | Color of the colons |
 
-### Ligne d'information
+### Information line
 
-<img src="images/exemple-info.png" alt="Température, réveil et soleil sous l'horloge" width="400">
+<img src="images/exemple-info.png" alt="Temperature, alarm and sun below the clock" width="400">
 
-| Option | Défaut | Description |
+| Option | Default | Description |
 | --- | --- | --- |
-| `info_entities` | | Entités affichées sous l'heure |
-| `info_names` | `false` | Affiche aussi le nom des entités |
-| `info_size` | `100` | Taille du texte, en % |
-| `info_color` | couleur du texte du thème | Couleur du texte et des icônes |
+| `info_entities` | | Entities shown below the time |
+| `info_names` | `false` | Also shows the entity names |
+| `info_size` | `100` | Text size, in % |
+| `info_color` | theme text color | Color of the text and icons |
 
-Chaque entité peut être un simple identifiant, ou un objet avec `name`, `icon` et `attribute` :
+Each entity can be a plain ID, or an object with `name`, `icon` and `attribute`:
 
 ```yaml
 type: custom:flip-clock-card
 info_entities:
-  - sensor.temperature_exterieure
-  - entity: sensor.telephone_next_alarm
+  - sensor.outdoor_temperature
+  - entity: sensor.phone_next_alarm
     icon: mdi:alarm
   - entity: sun.sun
-    name: Soleil
+    name: Sun
     attribute: elevation
 ```
 
-Toucher une information ouvre les détails de l'entité.
+Tapping an item opens the entity's details.
 
-### Mode nuit
+### Night mode
 
-<img src="images/mode-nuit.png" alt="L'horloge le jour et la nuit" width="700">
+<img src="images/mode-nuit.png" alt="The clock by day and by night" width="700">
 
-| Option | Défaut | Description |
+| Option | Default | Description |
 | --- | --- | --- |
-| `night_mode` | `off` | `off`, `schedule` (selon l'heure), `sun` (du coucher au lever du soleil) ou `entity` |
-| `night_start` | `"22:00"` | Début de la nuit, avec `schedule` |
-| `night_end` | `"07:00"` | Fin de la nuit, avec `schedule` |
-| `night_entity` | | Avec `entity` : c'est la nuit quand cette entité est à `on` |
-| `night_brightness` | `40` | Luminosité de l'horloge la nuit, en % |
-| `night_card_color` | inchangée | Couleur des volets la nuit |
-| `night_digit_color` | inchangée | Couleur des chiffres, des deux-points et de la date la nuit |
+| `night_mode` | `off` | `off`, `schedule`, `sun` (from sunset to sunrise) or `entity` |
+| `night_start` | `"22:00"` | Start of the night, with `schedule` |
+| `night_end` | `"07:00"` | End of the night, with `schedule` |
+| `night_entity` | | With `entity`: it is night when this entity is `on` |
+| `night_brightness` | `40` | Brightness of the clock at night, in % |
+| `night_card_color` | unchanged | Flap color at night |
+| `night_digit_color` | unchanged | Color of the digits, colons, date and information line at night |
 
 ```yaml
 type: custom:flip-clock-card
@@ -137,24 +139,24 @@ night_end: "07:00"
 night_digit_color: "#ff5a36"
 ```
 
-Les heures suivent le fuseau horaire de l'horloge. Le mode `sun` utilise l'entité `sun.sun`.
-Seule l'horloge s'assombrit : la luminosité de l'écran ne change pas.
+Times follow the clock's time zone. The `sun` mode uses the `sun.sun` entity.
+Only the clock gets darker: the screen brightness does not change.
 
-### Actions au toucher
+### Touch actions
 
-| Option | Déclenchement |
+| Option | Trigger |
 | --- | --- |
-| `tap_action` | Appui simple (ou touche Entrée) |
-| `hold_action` | Appui long (une demi-seconde) |
-| `double_tap_action` | Double appui |
-| `entity` | Entité visée par `toggle` et `more-info` |
+| `tap_action` | Tap (or Enter key) |
+| `hold_action` | Hold (half a second) |
+| `double_tap_action` | Double tap |
+| `entity` | Entity used by `toggle` and `more-info` |
 
-Ce sont les [actions habituelles de Home Assistant](https://www.home-assistant.io/dashboards/actions/) :
-`navigate`, `url`, `toggle`, `more-info`, `perform-action`, `assist`… Sans réglage, toucher l'horloge ne fait rien.
+These are the [standard Home Assistant actions](https://www.home-assistant.io/dashboards/actions/):
+`navigate`, `url`, `toggle`, `more-info`, `perform-action`, `assist`… By default, touching the clock does nothing.
 
 ```yaml
 type: custom:flip-clock-card
-entity: light.salon
+entity: light.living_room
 tap_action:
   action: toggle
 hold_action:
@@ -164,22 +166,22 @@ double_tap_action:
   action: perform-action
   perform_action: script.turn_on
   target:
-    entity_id: script.bonne_nuit
+    entity_id: script.good_night
 ```
 
-### Thèmes
+### Themes
 
-![Thèmes](images/themes.png)
+![Themes](images/themes.png)
 
-| `clock_theme` | Aspect |
+| `clock_theme` | Look |
 | --- | --- |
-| `classic` | Noir classique |
-| `white` | Blanc |
-| `orange` | Rétro orange |
-| `red` | Rouge aéroport |
-| `transparent` | Chiffres seuls, sans volets |
+| `classic` | Classic black |
+| `white` | White |
+| `orange` | Retro orange |
+| `red` | Airport red |
+| `transparent` | Digits only, no flaps |
 
-Les couleurs que vous réglez vous-même restent prioritaires sur celles du thème :
+Colors you set yourself take priority over the theme:
 
 ```yaml
 type: custom:flip-clock-card
@@ -187,24 +189,24 @@ clock_theme: red
 seconds_card_color: navy
 ```
 
-### Format de la date
+### Date format
 
-Les noms des jours et des mois suivent la langue de votre profil Home Assistant.
+Day and month names follow the language of your Home Assistant profile.
 
-| Code | Résultat | | Code | Résultat |
+| Code | Result | | Code | Result |
 | --- | --- | --- | --- | --- |
-| `dddd` | mercredi | | `MMM` | déc. |
-| `ddd` | mer. | | `MM` | 12 |
+| `dddd` | Saturday | | `MMM` | Dec |
+| `ddd` | Sat | | `MM` | 12 |
 | `DD` | 05 | | `M` | 12 |
 | `D` | 5 | | `YYYY` | 2026 |
-| `MMMM` | décembre | | `YY` | 26 |
+| `MMMM` | December | | `YY` | 26 |
 
-Le texte entre crochets est affiché tel quel : `[Nous sommes le] D MMMM` donne « Nous sommes le 5 décembre ».
-La première lettre est toujours mise en majuscule.
+Text in square brackets is shown as is: `[Today is] MMMM D` gives "Today is December 5".
+The first letter is always capitalized.
 
-### Polices
+### Fonts
 
-`date_font` et `digit_font` acceptent toute valeur CSS `font-family` :
+`date_font` and `digit_font` accept any CSS `font-family` value:
 
 ```yaml
 type: custom:flip-clock-card
@@ -213,35 +215,37 @@ date_font: "Georgia, serif"
 digit_font: "Impact, sans-serif"
 ```
 
-Les chiffres sont affichés en gras et ajustés à la taille des volets. Les polices condensées
-les remplissent le mieux : une police large donne des chiffres moins hauts.
+Digits are shown in bold and fitted to the flaps. Condensed fonts fill them best:
+a wide font gives shorter digits.
 
-La police doit être installée sur l'appareil qui affiche la carte, sinon la suivante de la liste est utilisée.
-Pour avoir la même partout, chargez-la comme ressource. Exemple avec Oswald, de Google Fonts :
+The font must be installed on the device showing the card, otherwise the next one in the list is used.
+To get the same font everywhere, load it as a resource. Example with Oswald, from Google Fonts:
 
-1. **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource**
-   - URL : `https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap`
-   - Type : **Feuille de style**
-2. Dans la carte : `date_font: "Oswald, sans-serif"` et/ou `digit_font: "Oswald, sans-serif"`
+1. **Settings → Dashboards → ⋮ → Resources → Add resource**
+   - URL: `https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap`
+   - Type: **Stylesheet**
+2. In the card: `date_font: "Oswald, sans-serif"` and/or `digit_font: "Oswald, sans-serif"`
 
-<img src="images/exemple-police.png" alt="Date et chiffres en Oswald" width="400">
+<img src="images/exemple-police.png" alt="Date and digits in Oswald" width="400">
 
-Cette méthode demande un accès à Internet et contacte les serveurs de Google.
+This method needs Internet access and contacts Google's servers.
 
-## Exemples
+## Examples
 
-Date au-dessus de l'heure :
+The screenshots come from a Home Assistant set to French.
+
+Date above the time:
 
 ```yaml
 type: custom:flip-clock-card
 show_date: true
-date_format: "dddd D MMMM YYYY"   # ou "DD/MM/YYYY", "ddd D MMM"...
+date_format: "dddd D MMMM YYYY"   # or "MM/DD/YYYY", "ddd, MMM D"...
 date_size: 80
 ```
 
-<img src="images/exemple-date.png" alt="Date au-dessus de l'heure" width="400">
+<img src="images/exemple-date.png" alt="Date above the time" width="400">
 
-Heures et minutes, au format 12 heures :
+Hours and minutes, in 12-hour format:
 
 ```yaml
 type: custom:flip-clock-card
@@ -250,9 +254,9 @@ time_format: "12"
 leading_zero: false
 ```
 
-<img src="images/exemple-12h.png" alt="Heures et minutes au format 12 heures" width="400">
+<img src="images/exemple-12h.png" alt="Hours and minutes in 12-hour format" width="400">
 
-Horloge d'un autre fuseau, avec un titre :
+Clock for another time zone, with a title:
 
 ```yaml
 type: vertical-stack
@@ -264,9 +268,9 @@ cards:
     show_seconds: false
 ```
 
-<img src="images/exemple-fuseau.png" alt="Horloge de New York avec un titre" width="400">
+<img src="images/exemple-fuseau.png" alt="New York clock with a title" width="400">
 
-Grande horloge pour une tablette murale, dans une vue de type **Panneau (une seule carte)** :
+Large clock for a wall tablet, in a **Panel (single card)** view:
 
 ```yaml
 type: custom:flip-clock-card
@@ -274,9 +278,9 @@ show_date: true
 max_width: 1200
 ```
 
-<img src="images/exemple-tablette.png" alt="Horloge en grand dans une vue Panneau" width="600">
+<img src="images/exemple-tablette.png" alt="Large clock in a Panel view" width="600">
 
-Couleurs personnalisées :
+Custom colors:
 
 ```yaml
 type: custom:flip-clock-card
@@ -285,9 +289,9 @@ digit_color: "#faf0ca"
 separator_color: "#f4d35e"
 ```
 
-<img src="images/exemple-couleurs.png" alt="Couleurs personnalisées" width="400">
+<img src="images/exemple-couleurs.png" alt="Custom colors" width="400">
 
-Secondes d'une autre couleur :
+Seconds in a different color:
 
 ```yaml
 type: custom:flip-clock-card
@@ -295,25 +299,25 @@ seconds_card_color: "#b3261e"
 seconds_digit_color: "#ffe08a"
 ```
 
-<img src="images/exemple-secondes.png" alt="Secondes d'une autre couleur" width="400">
+<img src="images/exemple-secondes.png" alt="Seconds in a different color" width="400">
 
-## Mise à jour
+## Updating
 
-- **HACS** : installez la mise à jour proposée, puis rechargez la page.
-- **Manuelle** : remplacez le fichier et augmentez le numéro dans l'URL de la ressource (`?v=2`) pour contourner le cache.
+- **HACS**: install the update when it is offered, then reload the page.
+- **Manual**: replace the file and increase the number in the resource URL (`?v=2`) to bypass the cache.
 
-## Dépannage
+## Troubleshooting
 
-| Problème | Solution |
+| Problem | Solution |
 | --- | --- |
-| `Custom element doesn't exist: flip-clock-card` | Vérifiez que la ressource existe avec le type **Module JavaScript**, puis rechargez avec Ctrl+F5. |
-| Erreur 404 sur `/local/flip-clock-card.js` | Le fichier doit être dans `/config/www/`. Redémarrez Home Assistant si `www` vient d'être créé. |
-| L'ancienne version s'affiche encore | Videz le cache du navigateur. Dans l'application mobile, réinitialisez le cache de l'interface dans ses réglages. |
-| L'heure est décalée | Par défaut, c'est l'heure de l'appareil, ou celle du serveur selon votre profil. Fixez `time_zone` pour l'imposer. |
-| Les volets ne s'animent pas | Vérifiez `animation: true` et que l'appareil ne demande pas de réduire les animations. |
+| `Custom element doesn't exist: flip-clock-card` | Check that the resource exists with the type **JavaScript module**, then reload with Ctrl+F5. |
+| 404 error on `/local/flip-clock-card.js` | The file must be in `/config/www/`. Restart Home Assistant if `www` has just been created. |
+| The old version still shows | Clear the browser cache. In the mobile app, reset the frontend cache in its settings. |
+| The time is off | By default, it is the time of the device, or of the server depending on your profile. Set `time_zone` to force it. |
+| The flaps do not animate | Check `animation: true` and that the device does not ask for reduced motion. |
 
-## Licence
+## License
 
-Code sous [licence MIT](LICENSE). Les chiffres sont dérivés de la police
-[Anton](https://github.com/googlefonts/AntonFont), sous
+Code under the [MIT license](LICENSE). The digits are derived from the
+[Anton](https://github.com/googlefonts/AntonFont) font, under the
 [SIL Open Font License 1.1](licenses/Anton-OFL.txt).
