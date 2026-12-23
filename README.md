@@ -8,6 +8,7 @@ Horloge à volets rétro pour les tableaux de bord Home Assistant.
 - Date facultative au-dessus de l'heure, au format de votre choix
 - S'adapte à la largeur disponible
 - Aucune dépendance, aucune police à charger
+- Ligne d'information sous l'heure : température, réveil, météo…
 - Mode nuit selon l'heure, le soleil ou une entité
 - Actions au toucher : appui simple, appui long, double appui
 - Cinq thèmes prêts à l'emploi
@@ -87,6 +88,32 @@ type: custom:flip-clock-card
 | `digit_color` | selon le thème | Couleur des chiffres |
 | `seconds_digit_color` | comme `digit_color` | Couleur des chiffres des secondes |
 | `separator_color` | couleur du texte du thème | Couleur des deux-points |
+
+### Ligne d'information
+
+<img src="images/exemple-info.png" alt="Température, réveil et soleil sous l'horloge" width="400">
+
+| Option | Défaut | Description |
+| --- | --- | --- |
+| `info_entities` | | Entités affichées sous l'heure |
+| `info_names` | `false` | Affiche aussi le nom des entités |
+| `info_size` | `100` | Taille du texte, en % |
+| `info_color` | couleur du texte du thème | Couleur du texte et des icônes |
+
+Chaque entité peut être un simple identifiant, ou un objet avec `name`, `icon` et `attribute` :
+
+```yaml
+type: custom:flip-clock-card
+info_entities:
+  - sensor.temperature_exterieure
+  - entity: sensor.telephone_next_alarm
+    icon: mdi:alarm
+  - entity: sun.sun
+    name: Soleil
+    attribute: elevation
+```
+
+Toucher une information ouvre les détails de l'entité.
 
 ### Mode nuit
 

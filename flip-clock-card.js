@@ -15,7 +15,7 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.10.0";
+const VERSION = "1.11.0";
 const FLIP_MS = 600;
 const HOLD_MS = 500;
 const DOUBLE_TAP_MS = 250;
@@ -45,6 +45,10 @@ const THEMES = {
 };
 
 const DEFAULTS = {
+  info_entities: [],
+  info_names: false,
+  info_size: 100,
+  info_color: "var(--primary-text-color, #333)",
   night_mode: "off",
   night_start: "22:00",
   night_end: "07:00",
@@ -78,6 +82,15 @@ const STYLE = `
   .night .face { filter: brightness(var(--fc-night)); }
   .date { margin-bottom: .12em; text-align: center; line-height: 0; color: var(--fc-date); }
   .date span { display: inline-block; line-height: 1.2; font-weight: 500; white-space: nowrap; }
+  .info { display: flex; flex-wrap: wrap; justify-content: center; margin-top: .14em; color: var(--fc-info); }
+  .info > div { display: flex; flex-wrap: wrap; justify-content: center; gap: .4em 1.2em; max-width: 100%;
+                font-size: calc(.15em * var(--fc-info-size)); }
+  .info button { display: inline-flex; align-items: center; gap: .35em; max-width: 100%; margin: 0; padding: 0;
+                 border: 0; background: none; color: inherit; font: inherit; font-weight: 500;
+                 line-height: 1.4; text-align: left; cursor: pointer; }
+  .info button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+  .info button.missing { opacity: .5; }
+  .info ha-state-icon { flex: none; display: flex; --mdc-icon-size: 1.3em; --ha-icon-size: 1.3em; }
   .clock { display: flex; justify-content: center; align-items: center; margin: 0 auto; }
   .sep { width: .37em; display: flex; flex-direction: column; align-items: center; gap: .3em; }
   .sep i { width: .098em; height: .098em; background: var(--fc-sep); }
@@ -125,6 +138,7 @@ const COLORS = [
   "seconds_digit_color",
   "separator_color",
   "date_color",
+  "info_color",
 ];
 
 const NIGHT_COLORS = ["night_card_color", "night_digit_color"];
@@ -136,6 +150,11 @@ const TRANSLATIONS = {
     section_time: "Heure",
     section_date: "Date",
     section_look: "Apparence",
+    section_info: "Ligne d'information",
+    info_entities: "Entités affichées sous l'heure",
+    info_names: "Afficher les noms",
+    info_size: "Taille du texte",
+    info_color: "Ligne d'information",
     section_night: "Mode nuit",
     night_mode: "Activation",
     night_off: "Désactivé",
@@ -192,6 +211,11 @@ const TRANSLATIONS = {
     section_time: "Time",
     section_date: "Date",
     section_look: "Appearance",
+    section_info: "Information line",
+    info_entities: "Entities shown below the time",
+    info_names: "Show names",
+    info_size: "Text size",
+    info_color: "Information line",
     section_night: "Night mode",
     night_mode: "Activation",
     night_off: "Off",
@@ -249,6 +273,22 @@ const TRANSLATIONS = {
 const isSet = (value) => value !== undefined && value !== null && value !== "";
 const toHex = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
+// Accepte une entité seule ou une liste, sous forme d'identifiants ou d'objets { entity, … }.
+const infoItems = (value) =>
+  (Array.isArray(value) ? value : value ? [value] : []).map((item) =>
+    typeof item === "string" ? { entity: item } : item
+  );
+
+// ha-form et ha-state-icon sont chargés à la demande par Home Assistant :
+// ouvrir l'éditeur d'une carte native suffit à les obtenir.
+const loadElement = async (name) => {
+  if (customElements.get(name)) return;
+  const helpers = await window.loadCardHelpers?.();
+  const card = await helpers?.createCardElement({ type: "entities", entities: [] });
+  await card?.constructor.getConfigElement?.();
+  await customElements.whenDefined(name);
+};
+
 // YAML lit off/on comme des booléens.
 const nightMode = (value) => (value === false ? "off" : value === true ? "schedule" : value);
 
@@ -296,13 +336,7 @@ class FlipClockCardEditor extends HTMLElement {
 
   async connectedCallback() {
     if (!this._form) {
-      if (!customElements.get("ha-form")) {
-        // ha-form est chargé à la demande : ouvrir un éditeur natif suffit à l'obtenir.
-        const helpers = await window.loadCardHelpers?.();
-        const card = await helpers?.createCardElement({ type: "entities", entities: [] });
-        await card?.constructor.getConfigElement?.();
-        await customElements.whenDefined("ha-form");
-      }
+      await loadElement("ha-form");
       if (this._form) return;
       this._form = document.createElement("ha-form");
       this._form.computeLabel = (field) => this._t(field.name);
@@ -356,6 +390,11 @@ class FlipClockCardEditor extends HTMLElement {
         text("time_zone"),
       ]),
       section("section_date", "mdi:calendar", [bool("show_date"), text("date_format")]),
+      section("section_info", "mdi:information-outline", [
+        field("entity", { multiple: true, reorder: true })("info_entities"),
+        bool("info_names"),
+        number("info_size", 25, 400, 5, "%"),
+      ]),
       section("section_colors", "mdi:palette", [grid(...COLORS.map(color))]),
       section("section_fonts", "mdi:format-font", [
         select("digit_font", fonts, true),
@@ -413,6 +452,7 @@ class FlipClockCardEditor extends HTMLElement {
     data.night_card_color ??= data.card_color;
     data.night_digit_color ??= data.digit_color;
     data.night_mode = nightMode(data.night_mode);
+    data.info_entities = infoItems(data.info_entities).map((item) => item.entity);
     for (const key of ALL_COLORS) data[key] = this._toRgb(data[key]);
     this._data = data;
 
@@ -450,6 +490,17 @@ class FlipClockCardEditor extends HTMLElement {
     for (const key of Object.keys({ ...this._data, ...value })) {
       const after = value[key];
       if (JSON.stringify(after) === JSON.stringify(this._data[key])) continue;
+      if (key === "info_entities") {
+        // Conserve les réglages avancés (name, icon, attribute) écrits en YAML.
+        const known = infoItems(this._config.info_entities);
+        const items = (after || []).map((id) => {
+          const item = known.find((other) => other.entity === id);
+          return item && Object.keys(item).length > 1 ? item : id;
+        });
+        if (items.length) next[key] = items;
+        else delete next[key];
+        continue;
+      }
       const isColor = ALL_COLORS.includes(key) && Array.isArray(after);
       if (!isSet(after) || (!isColor && after === DEFAULTS[key])) delete next[key];
       else next[key] = isColor ? toHex(after) : after;
@@ -503,6 +554,10 @@ class FlipClockCard extends HTMLElement {
     if (!(Number(merged.max_width) > 0)) {
       throw new Error("max_width doit être un nombre positif");
     }
+    merged.info_entities = infoItems(merged.info_entities);
+    if (merged.info_entities.some((item) => typeof item?.entity !== "string")) {
+      throw new Error("info_entities doit être une liste d'entités");
+    }
     merged.night_mode = nightMode(merged.night_mode);
     if (!NIGHT_MODES.includes(merged.night_mode)) {
       throw new Error(`night_mode doit valoir ${NIGHT_MODES.join(", ")}`);
@@ -512,7 +567,7 @@ class FlipClockCard extends HTMLElement {
         throw new Error(`${key} doit être une heure, par exemple "22:00"`);
       }
     }
-    for (const key of ["date_size", "digit_size", "night_brightness"]) {
+    for (const key of ["date_size", "digit_size", "night_brightness", "info_size"]) {
       merged[key] = Number(merged[key] ?? DEFAULTS[key]);
       if (!(merged[key] > 0)) throw new Error(`${key} doit être un pourcentage positif`);
     }
@@ -541,10 +596,11 @@ class FlipClockCard extends HTMLElement {
       this._dateKey = null;
       this._tick();
     }
+    this._updateInfo();
   }
 
   getCardSize() {
-    return this._config?.show_date ? 4 : 3;
+    return 3 + (this._config?.show_date ? 1 : 0) + (this._config?.info_entities.length ? 1 : 0);
   }
 
   getGridOptions() {
@@ -575,7 +631,9 @@ class FlipClockCard extends HTMLElement {
     const root = this.shadowRoot;
     root.innerHTML = `<style>${STYLE}</style><ha-card><div class="face">${
       c.show_date ? `<div class="date"><span></span></div>` : ""
-    }<div class="clock" role="timer"></div></div></ha-card>`;
+    }<div class="clock" role="timer"></div>${
+      c.info_entities.length ? `<div class="info"><div></div></div>` : ""
+    }</div></ha-card>`;
     const card = (this._card = root.querySelector("ha-card"));
     card.classList.toggle("bare", !c.background);
     card.classList.toggle("clear", c.clock_theme === "transparent");
@@ -588,6 +646,8 @@ class FlipClockCard extends HTMLElement {
     // Sans valeur, la date garde la police du thème.
     if (this._date && c.date_font) this._date.style.fontFamily = c.date_font;
     this._dateKey = null;
+    this._info = root.querySelector(".info > div");
+    this._infoKey = null;
     this._clock = root.querySelector(".clock");
     // Sans valeur (ou si elle est invalide), les chiffres intégrés sont utilisés.
     this._metrics = null;
@@ -601,6 +661,7 @@ class FlipClockCard extends HTMLElement {
     }
     this._night = false;
     this._applyColors();
+    this._updateInfo();
     if (this.isConnected) {
       this._resize.disconnect();
       this._resize.observe(card);
@@ -622,12 +683,87 @@ class FlipClockCard extends HTMLElement {
     set(this._card, "--fc-digit", nightDigit || c.digit_color);
     set(this._card, "--fc-sep", nightDigit || c.separator_color);
     set(this._card, "--fc-date", nightDigit || c.date_color);
+    set(this._card, "--fc-info", nightDigit || c.info_color);
+    set(this._card, "--fc-info-size", String(c.info_size / 100));
     // Sans valeur, les secondes gardent les couleurs des autres volets.
     if (c.show_seconds) {
       const { el } = this._units[2];
       set(el, "--fc-card", nightCard || c.seconds_card_color);
       set(el, "--fc-digit", nightDigit || c.seconds_digit_color);
     }
+  }
+
+  // Appelé à chaque changement d'état de Home Assistant : ne redessine que si nécessaire.
+  _updateInfo() {
+    const hass = this._hass;
+    if (!this._info || !hass?.states) return;
+    const items = this._config.info_entities;
+    const key = [
+      hass.formatEntityState,
+      this._language,
+      this._serverZone,
+      ...items.map((item) => hass.states[item.entity]),
+    ];
+    if (this._infoKey && key.every((value, i) => value === this._infoKey[i])) return;
+    this._infoKey = key;
+    loadElement("ha-state-icon");
+
+    items.forEach((item, i) => {
+      const button = this._info.children[i] || this._info.appendChild(this._createInfo(item));
+      const [icon, label] = button.children;
+      const stateObj = hass.states[item.entity];
+      button.classList.toggle("missing", !stateObj);
+      icon.hidden = !stateObj;
+      icon.hass = hass;
+      icon.stateObj = stateObj;
+      icon.icon = item.icon;
+      const name = item.name || stateObj?.attributes.friendly_name || item.entity;
+      const value = stateObj ? this._formatInfo(item, stateObj) : `${item.entity} ?`;
+      label.textContent = (item.name || this._config.info_names) && stateObj ? `${name} ${value}` : value;
+      button.title = name;
+    });
+  }
+
+  _createInfo(item) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.append(document.createElement("ha-state-icon"), document.createElement("span"));
+    button.addEventListener("click", () =>
+      this.dispatchEvent(
+        new CustomEvent("hass-more-info", {
+          detail: { entityId: item.entity },
+          bubbles: true,
+          composed: true,
+        })
+      )
+    );
+    // Toucher une information ne déclenche pas l'action de l'horloge.
+    for (const type of ["click", "pointerdown", "pointerup", "keydown"]) {
+      button.addEventListener(type, (ev) => ev.stopPropagation());
+    }
+    return button;
+  }
+
+  _formatInfo(item, stateObj) {
+    const hass = this._hass;
+    if (item.attribute) {
+      return (
+        hass.formatEntityAttributeValue?.(stateObj, item.attribute) ??
+        String(stateObj.attributes[item.attribute] ?? "")
+      );
+    }
+    // Date et heure proches (réveil, prochain bus…) : « jeu. 06:30 » suffit.
+    const date = stateObj.attributes.device_class === "timestamp" ? new Date(stateObj.state) : null;
+    if (date && Math.abs(date - Date.now()) < 6 * 86400000) {
+      return new Intl.DateTimeFormat(this._language, {
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: this._config.time_format === "12",
+        timeZone: this._timeZone,
+      }).format(date);
+    }
+    return hass.formatEntityState?.(stateObj) ?? stateObj.state;
   }
 
   _isNight(time) {
