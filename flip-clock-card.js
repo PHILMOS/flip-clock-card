@@ -15,8 +15,10 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 const FLIP_MS = 600;
+const HOLD_MS = 500;
+const DOUBLE_TAP_MS = 250;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // Jetons de date_format ; le texte entre [crochets] est affiché tel quel.
@@ -65,6 +67,9 @@ const STYLE = `
   :host { display: block; }
   ha-card { display: block; padding: 16px; box-sizing: border-box; }
   ha-card.bare { background: none; border: none; box-shadow: none; backdrop-filter: none; }
+  ha-card.action { cursor: pointer; user-select: none; -webkit-user-select: none;
+                   -webkit-touch-callout: none; touch-action: manipulation; }
+  ha-card.action:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); }
   .date { margin-bottom: .12em; text-align: center; line-height: 0; color: var(--fc-date); }
   .date span { display: inline-block; line-height: 1.2; font-weight: 500; white-space: nowrap; }
   .clock { display: flex; justify-content: center; align-items: center; margin: 0 auto; }
@@ -121,6 +126,11 @@ const TRANSLATIONS = {
     section_time: "Heure",
     section_date: "Date",
     section_look: "Apparence",
+    section_actions: "Actions",
+    entity: "Entité (pour « Basculer » et « Plus d'infos »)",
+    tap_action: "Appui simple",
+    hold_action: "Appui long",
+    double_tap_action: "Double appui",
     section_colors: "Couleurs",
     section_fonts: "Polices et tailles",
     clock_theme: "Thème de l'horloge",
@@ -160,6 +170,11 @@ const TRANSLATIONS = {
     section_time: "Time",
     section_date: "Date",
     section_look: "Appearance",
+    section_actions: "Actions",
+    entity: "Entity (for \"Toggle\" and \"More info\")",
+    tap_action: "Tap",
+    hold_action: "Hold",
+    double_tap_action: "Double tap",
     section_colors: "Colors",
     section_fonts: "Fonts and sizes",
     clock_theme: "Clock theme",
@@ -265,6 +280,7 @@ class FlipClockCardEditor extends HTMLElement {
     const bool = field("boolean");
     const text = field("text");
     const color = field("color_rgb");
+    const action = field("ui_action", { default_action: "none" });
     const number = (name, min, max, step, unit) =>
       field("number", { min, max, step, mode: "box", unit_of_measurement: unit })(name);
     const select = (name, options, custom = false) =>
@@ -304,6 +320,12 @@ class FlipClockCardEditor extends HTMLElement {
       section("section_look", "mdi:tune", [
         grid(bool("animation"), bool("background")),
         number("max_width", 100, 2000, 10, "px"),
+      ]),
+      section("section_actions", "mdi:gesture-tap", [
+        field("entity")("entity"),
+        action("tap_action"),
+        action("hold_action"),
+        action("double_tap_action"),
       ]),
     ];
   }
@@ -464,6 +486,9 @@ class FlipClockCard extends HTMLElement {
 
   disconnectedCallback() {
     clearTimeout(this._timer);
+    clearTimeout(this._holdTimer);
+    clearTimeout(this._tapTimer);
+    this._tapTimer = null;
     document.fonts?.removeEventListener("loadingdone", this._onFonts);
     this._resize?.disconnect();
   }
@@ -482,6 +507,8 @@ class FlipClockCard extends HTMLElement {
     card.style.setProperty("--fc-sep", c.separator_color);
 
     card.style.setProperty("--fc-date", c.date_color || DEFAULTS.date_color);
+
+    this._bindActions(card);
 
     this._face = root.querySelector(".face");
     this._date = root.querySelector(".date span");
@@ -511,6 +538,84 @@ class FlipClockCard extends HTMLElement {
       this._fit();
       this._tick();
     }
+  }
+
+  _hasAction(gesture) {
+    const action = this._config[`${gesture}_action`]?.action;
+    return !!action && action !== "none";
+  }
+
+  // Home Assistant exécute lui-même l'action décrite dans l'événement hass-action.
+  _fireAction(gesture) {
+    if (!this._hasAction(gesture)) return;
+    this.dispatchEvent(
+      new CustomEvent("hass-action", {
+        detail: { config: this._config, action: gesture },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  _bindActions(card) {
+    if (!["tap", "hold", "double_tap"].some((gesture) => this._hasAction(gesture))) return;
+    card.classList.add("action");
+    card.setAttribute("role", "button");
+    card.tabIndex = 0;
+
+    let held = false;
+    let start = null;
+    const cancel = () => {
+      clearTimeout(this._holdTimer);
+      start = null;
+    };
+    card.addEventListener("pointerdown", (ev) => {
+      held = false;
+      if (ev.button !== 0) return;
+      start = { x: ev.clientX, y: ev.clientY };
+      if (!this._hasAction("hold")) return;
+      clearTimeout(this._holdTimer);
+      this._holdTimer = setTimeout(() => {
+        held = true;
+        window.dispatchEvent(new CustomEvent("haptic", { detail: "medium" }));
+      }, HOLD_MS);
+    });
+    card.addEventListener("pointermove", (ev) => {
+      // Un défilement n'est pas un appui long.
+      if (start && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 10) cancel();
+    });
+    card.addEventListener("pointerleave", cancel);
+    card.addEventListener("pointercancel", cancel);
+    card.addEventListener("pointerup", () => {
+      if (start && held) this._fireAction("hold");
+      cancel();
+    });
+    card.addEventListener("contextmenu", (ev) => {
+      if (this._hasAction("hold")) ev.preventDefault();
+    });
+    card.addEventListener("click", () => {
+      if (held) {
+        held = false;
+        return;
+      }
+      if (!this._hasAction("double_tap")) {
+        this._fireAction("tap");
+      } else if (this._tapTimer) {
+        clearTimeout(this._tapTimer);
+        this._tapTimer = null;
+        this._fireAction("double_tap");
+      } else {
+        this._tapTimer = setTimeout(() => {
+          this._tapTimer = null;
+          this._fireAction("tap");
+        }, DOUBLE_TAP_MS);
+      }
+    });
+    card.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      if (!ev.repeat) this._fireAction("tap");
+    });
   }
 
   _createUnit() {
@@ -624,6 +729,7 @@ class FlipClockCard extends HTMLElement {
     if (label !== this._label || !this._clock.hasAttribute("aria-label")) {
       this._label = label;
       this._clock.setAttribute("aria-label", label);
+      if (this._card.hasAttribute("role")) this._card.setAttribute("aria-label", label);
     }
   }
 

@@ -8,6 +8,7 @@ Horloge à volets rétro pour les tableaux de bord Home Assistant.
 - Date facultative au-dessus de l'heure, au format de votre choix
 - S'adapte à la largeur disponible
 - Aucune dépendance, aucune police à charger
+- Actions au toucher : appui simple, appui long, double appui
 - Cinq thèmes prêts à l'emploi
 - Éditeur visuel en français et en anglais
 
@@ -85,6 +86,33 @@ type: custom:flip-clock-card
 | `digit_color` | selon le thème | Couleur des chiffres |
 | `seconds_digit_color` | comme `digit_color` | Couleur des chiffres des secondes |
 | `separator_color` | couleur du texte du thème | Couleur des deux-points |
+
+### Actions au toucher
+
+| Option | Déclenchement |
+| --- | --- |
+| `tap_action` | Appui simple (ou touche Entrée) |
+| `hold_action` | Appui long (une demi-seconde) |
+| `double_tap_action` | Double appui |
+| `entity` | Entité visée par `toggle` et `more-info` |
+
+Ce sont les [actions habituelles de Home Assistant](https://www.home-assistant.io/dashboards/actions/) :
+`navigate`, `url`, `toggle`, `more-info`, `perform-action`, `assist`… Sans réglage, toucher l'horloge ne fait rien.
+
+```yaml
+type: custom:flip-clock-card
+entity: light.salon
+tap_action:
+  action: toggle
+hold_action:
+  action: navigate
+  navigation_path: /lovelace/0
+double_tap_action:
+  action: perform-action
+  perform_action: script.turn_on
+  target:
+    entity_id: script.bonne_nuit
+```
 
 ### Thèmes
 
