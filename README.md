@@ -8,6 +8,7 @@ Horloge à volets rétro pour les tableaux de bord Home Assistant.
 - Date facultative au-dessus de l'heure, au format de votre choix
 - S'adapte à la largeur disponible
 - Aucune dépendance, aucune police à charger
+- Mode nuit selon l'heure, le soleil ou une entité
 - Actions au toucher : appui simple, appui long, double appui
 - Cinq thèmes prêts à l'emploi
 - Éditeur visuel en français et en anglais
@@ -86,6 +87,31 @@ type: custom:flip-clock-card
 | `digit_color` | selon le thème | Couleur des chiffres |
 | `seconds_digit_color` | comme `digit_color` | Couleur des chiffres des secondes |
 | `separator_color` | couleur du texte du thème | Couleur des deux-points |
+
+### Mode nuit
+
+<img src="images/mode-nuit.png" alt="L'horloge le jour et la nuit" width="700">
+
+| Option | Défaut | Description |
+| --- | --- | --- |
+| `night_mode` | `off` | `off`, `schedule` (selon l'heure), `sun` (du coucher au lever du soleil) ou `entity` |
+| `night_start` | `"22:00"` | Début de la nuit, avec `schedule` |
+| `night_end` | `"07:00"` | Fin de la nuit, avec `schedule` |
+| `night_entity` | | Avec `entity` : c'est la nuit quand cette entité est à `on` |
+| `night_brightness` | `40` | Luminosité de l'horloge la nuit, en % |
+| `night_card_color` | inchangée | Couleur des volets la nuit |
+| `night_digit_color` | inchangée | Couleur des chiffres, des deux-points et de la date la nuit |
+
+```yaml
+type: custom:flip-clock-card
+night_mode: schedule
+night_start: "22:00"
+night_end: "07:00"
+night_digit_color: "#ff5a36"
+```
+
+Les heures suivent le fuseau horaire de l'horloge. Le mode `sun` utilise l'entité `sun.sun`.
+Seule l'horloge s'assombrit : la luminosité de l'écran ne change pas.
 
 ### Actions au toucher
 

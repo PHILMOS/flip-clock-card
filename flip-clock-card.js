@@ -15,7 +15,7 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.9.0";
+const VERSION = "1.10.0";
 const FLIP_MS = 600;
 const HOLD_MS = 500;
 const DOUBLE_TAP_MS = 250;
@@ -45,6 +45,10 @@ const THEMES = {
 };
 
 const DEFAULTS = {
+  night_mode: "off",
+  night_start: "22:00",
+  night_end: "07:00",
+  night_brightness: 40,
   clock_theme: "classic",
   show_date: false,
   date_format: "dddd D MMMM YYYY",
@@ -70,6 +74,8 @@ const STYLE = `
   ha-card.action { cursor: pointer; user-select: none; -webkit-user-select: none;
                    -webkit-touch-callout: none; touch-action: manipulation; }
   ha-card.action:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); }
+  .face { transition: filter 1s; }
+  .night .face { filter: brightness(var(--fc-night)); }
   .date { margin-bottom: .12em; text-align: center; line-height: 0; color: var(--fc-date); }
   .date span { display: inline-block; line-height: 1.2; font-weight: 500; white-space: nowrap; }
   .clock { display: flex; justify-content: center; align-items: center; margin: 0 auto; }
@@ -121,11 +127,27 @@ const COLORS = [
   "date_color",
 ];
 
+const NIGHT_COLORS = ["night_card_color", "night_digit_color"];
+const ALL_COLORS = [...COLORS, ...NIGHT_COLORS];
+const NIGHT_MODES = ["off", "schedule", "sun", "entity"];
+
 const TRANSLATIONS = {
   fr: {
     section_time: "Heure",
     section_date: "Date",
     section_look: "Apparence",
+    section_night: "Mode nuit",
+    night_mode: "Activation",
+    night_off: "Désactivé",
+    night_schedule: "Selon l'heure",
+    night_sun: "Du coucher au lever du soleil",
+    night_entity_mode: "Selon une entité",
+    night_start: "Début",
+    night_end: "Fin",
+    night_entity: "Entité (nuit quand elle est activée)",
+    night_brightness: "Luminosité",
+    night_card_color: "Volets la nuit",
+    night_digit_color: "Chiffres la nuit",
     section_actions: "Actions",
     entity: "Entité (pour « Basculer » et « Plus d'infos »)",
     tap_action: "Appui simple",
@@ -170,6 +192,18 @@ const TRANSLATIONS = {
     section_time: "Time",
     section_date: "Date",
     section_look: "Appearance",
+    section_night: "Night mode",
+    night_mode: "Activation",
+    night_off: "Off",
+    night_schedule: "On a schedule",
+    night_sun: "From sunset to sunrise",
+    night_entity_mode: "Based on an entity",
+    night_start: "Start",
+    night_end: "End",
+    night_entity: "Entity (night when it is on)",
+    night_brightness: "Brightness",
+    night_card_color: "Flaps at night",
+    night_digit_color: "Digits at night",
     section_actions: "Actions",
     entity: "Entity (for \"Toggle\" and \"More info\")",
     tap_action: "Tap",
@@ -214,6 +248,17 @@ const TRANSLATIONS = {
 
 const isSet = (value) => value !== undefined && value !== null && value !== "";
 const toHex = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+
+// YAML lit off/on comme des booléens.
+const nightMode = (value) => (value === false ? "off" : value === true ? "schedule" : value);
+
+// "22:00" ou "22:00:00" en minutes. YAML 1.1 peut aussi fournir un nombre (base 60).
+const toMinutes = (value) => {
+  if (typeof value === "number") return value < 1440 ? value : Math.floor(value / 60);
+  const match = /^(\d{1,2}):(\d{2})(:\d{2})?$/.exec(value);
+  const minutes = match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+  return match && Number(match[2]) < 60 && minutes < 1440 ? minutes : NaN;
+};
 
 // Ordre de priorité : réglages de l'utilisateur, puis thème, puis valeurs par défaut.
 const baseConfig = (theme) => ({ ...DEFAULTS, ...THEMES[theme || DEFAULTS.clock_theme] });
@@ -274,12 +319,13 @@ class FlipClockCardEditor extends HTMLElement {
     return TRANSLATIONS[this._lang || "en"][key] || key;
   }
 
-  _buildSchema() {
+  _buildSchema(night) {
     const t = (key) => this._t(key);
     const field = (type, options = {}) => (name) => ({ name, selector: { [type]: options } });
     const bool = field("boolean");
     const text = field("text");
     const color = field("color_rgb");
+    const time = field("time", { no_second: true });
     const action = field("ui_action", { default_action: "none" });
     const number = (name, min, max, step, unit) =>
       field("number", { min, max, step, mode: "box", unit_of_measurement: unit })(name);
@@ -321,6 +367,20 @@ class FlipClockCardEditor extends HTMLElement {
         grid(bool("animation"), bool("background")),
         number("max_width", 100, 2000, 10, "px"),
       ]),
+      section("section_night", "mdi:weather-night", [
+        select(
+          "night_mode",
+          NIGHT_MODES.map((value) => ({
+            value,
+            label: t(value === "entity" ? "night_entity_mode" : `night_${value}`),
+          }))
+        ),
+        ...(night === "schedule" ? [grid(time("night_start"), time("night_end"))] : []),
+        ...(night === "entity" ? [field("entity")("night_entity")] : []),
+        ...(night === "off"
+          ? []
+          : [number("night_brightness", 5, 100, 5, "%"), grid(...NIGHT_COLORS.map(color))]),
+      ]),
       section("section_actions", "mdi:gesture-tap", [
         field("entity")("entity"),
         action("tap_action"),
@@ -350,16 +410,23 @@ class FlipClockCardEditor extends HTMLElement {
     data.time_format = String(data.time_format);
     data.seconds_card_color ??= data.card_color;
     data.seconds_digit_color ??= data.digit_color;
-    for (const key of COLORS) data[key] = this._toRgb(data[key]);
+    data.night_card_color ??= data.card_color;
+    data.night_digit_color ??= data.digit_color;
+    data.night_mode = nightMode(data.night_mode);
+    for (const key of ALL_COLORS) data[key] = this._toRgb(data[key]);
     this._data = data;
 
-    this._schema ??= this._buildSchema();
+    // Les champs du mode nuit dépendent du déclencheur choisi.
+    if (!this._schema || this._schemaNight !== data.night_mode) {
+      this._schemaNight = data.night_mode;
+      this._schema = this._buildSchema(data.night_mode);
+    }
     this._form.hass = this._hass;
     this._form.schema = this._schema;
     this._form.data = data;
 
     const reset = this.shadowRoot.querySelector(".reset");
-    const custom = COLORS.filter((key) => isSet(config[key]));
+    const custom = ALL_COLORS.filter((key) => isSet(config[key]));
     reset.hidden = !custom.length;
     reset.replaceChildren(
       this._t("reset"),
@@ -383,7 +450,7 @@ class FlipClockCardEditor extends HTMLElement {
     for (const key of Object.keys({ ...this._data, ...value })) {
       const after = value[key];
       if (JSON.stringify(after) === JSON.stringify(this._data[key])) continue;
-      const isColor = COLORS.includes(key) && Array.isArray(after);
+      const isColor = ALL_COLORS.includes(key) && Array.isArray(after);
       if (!isSet(after) || (!isColor && after === DEFAULTS[key])) delete next[key];
       else next[key] = isColor ? toHex(after) : after;
     }
@@ -436,7 +503,16 @@ class FlipClockCard extends HTMLElement {
     if (!(Number(merged.max_width) > 0)) {
       throw new Error("max_width doit être un nombre positif");
     }
-    for (const key of ["date_size", "digit_size"]) {
+    merged.night_mode = nightMode(merged.night_mode);
+    if (!NIGHT_MODES.includes(merged.night_mode)) {
+      throw new Error(`night_mode doit valoir ${NIGHT_MODES.join(", ")}`);
+    }
+    for (const key of ["night_start", "night_end"]) {
+      if (Number.isNaN(toMinutes(merged[key]))) {
+        throw new Error(`${key} doit être une heure, par exemple "22:00"`);
+      }
+    }
+    for (const key of ["date_size", "digit_size", "night_brightness"]) {
       merged[key] = Number(merged[key] ?? DEFAULTS[key]);
       if (!(merged[key] > 0)) throw new Error(`${key} doit être un pourcentage positif`);
     }
@@ -453,6 +529,7 @@ class FlipClockCard extends HTMLElement {
   }
 
   set hass(hass) {
+    this._hass = hass;
     // Respecte le choix « fuseau du serveur » du profil utilisateur.
     const useServer = hass?.locale?.time_zone === "server";
     const zone = useServer ? hass.config?.time_zone : undefined;
@@ -502,11 +579,7 @@ class FlipClockCard extends HTMLElement {
     const card = (this._card = root.querySelector("ha-card"));
     card.classList.toggle("bare", !c.background);
     card.classList.toggle("clear", c.clock_theme === "transparent");
-    card.style.setProperty("--fc-card", c.card_color);
-    card.style.setProperty("--fc-digit", c.digit_color);
-    card.style.setProperty("--fc-sep", c.separator_color);
 
-    card.style.setProperty("--fc-date", c.date_color || DEFAULTS.date_color);
 
     this._bindActions(card);
 
@@ -526,18 +599,48 @@ class FlipClockCard extends HTMLElement {
       if (i) this._clock.insertAdjacentHTML("beforeend", `<div class="sep"><i></i><i></i></div>`);
       this._units.push(this._createUnit());
     }
-    // Sans valeur, les secondes gardent les couleurs des autres volets.
-    if (c.show_seconds) {
-      const { style } = this._units[2].el;
-      if (c.seconds_card_color) style.setProperty("--fc-card", c.seconds_card_color);
-      if (c.seconds_digit_color) style.setProperty("--fc-digit", c.seconds_digit_color);
-    }
+    this._night = false;
+    this._applyColors();
     if (this.isConnected) {
       this._resize.disconnect();
       this._resize.observe(card);
       this._fit();
       this._tick();
     }
+  }
+
+  _applyColors() {
+    const c = this._config;
+    const night = this._night;
+    const nightCard = night ? c.night_card_color : undefined;
+    const nightDigit = night ? c.night_digit_color : undefined;
+    const set = (el, name, value) => el.style.setProperty(name, value || "");
+
+    this._card.classList.toggle("night", night);
+    set(this._card, "--fc-night", String(c.night_brightness / 100));
+    set(this._card, "--fc-card", nightCard || c.card_color);
+    set(this._card, "--fc-digit", nightDigit || c.digit_color);
+    set(this._card, "--fc-sep", nightDigit || c.separator_color);
+    set(this._card, "--fc-date", nightDigit || c.date_color);
+    // Sans valeur, les secondes gardent les couleurs des autres volets.
+    if (c.show_seconds) {
+      const { el } = this._units[2];
+      set(el, "--fc-card", nightCard || c.seconds_card_color);
+      set(el, "--fc-digit", nightDigit || c.seconds_digit_color);
+    }
+  }
+
+  _isNight(time) {
+    const c = this._config;
+    if (c.night_mode === "schedule") {
+      const now = Number(time.hour) * 60 + Number(time.minute);
+      const start = toMinutes(c.night_start);
+      const end = toMinutes(c.night_end);
+      return start <= end ? now >= start && now < end : now >= start || now < end;
+    }
+    if (c.night_mode === "off") return false;
+    const entity = c.night_mode === "sun" ? "sun.sun" : c.night_entity;
+    return ["on", "below_horizon"].includes(this._hass?.states?.[entity]?.state);
   }
 
   _hasAction(gesture) {
@@ -716,6 +819,11 @@ class FlipClockCard extends HTMLElement {
     for (const p of this._formatter.formatToParts(new Date())) time[p.type] = p.value;
 
     this._updateDate(time);
+    const night = this._isNight(time);
+    if (night !== this._night) {
+      this._night = night;
+      this._applyColors();
+    }
 
     let hour = Number(time.hour);
     if (c.time_format === "12") hour = hour % 12 || 12;
