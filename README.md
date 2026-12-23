@@ -13,6 +13,7 @@ A retro flip clock for Home Assistant dashboards.
 - Information line below the time: temperature, alarm, weather…
 - Night mode based on a schedule, the sun or an entity
 - Touch actions: tap, hold, double tap
+- One flap per number or per digit
 - Five built-in themes
 - Visual editor in English and French
 
@@ -81,6 +82,7 @@ type: custom:flip-clock-card
 | `leading_zero` | `true` | `09` instead of `9` |
 | `animation` | `true` | Flip animation (off when the device asks for reduced motion) |
 | `background` | `false` | Shows the theme's card background |
+| `split_digits` | `false` | One flap per digit instead of one per number |
 | `max_width` | `600` | Maximum width of the clock, in pixels |
 | `time_zone` | from your profile | Time zone, for example `Europe/Paris` |
 | `card_color` | from the theme | Flap color |
@@ -290,6 +292,15 @@ separator_color: "#f4d35e"
 ```
 
 <img src="images/exemple-couleurs.png" alt="Custom colors" width="400">
+
+One flap per digit, like old station boards:
+
+```yaml
+type: custom:flip-clock-card
+split_digits: true
+```
+
+<img src="images/exemple-volets.png" alt="One flap per digit" width="400">
 
 Seconds in a different color:
 

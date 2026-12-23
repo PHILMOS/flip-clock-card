@@ -13,6 +13,7 @@ Horloge à volets rétro pour les tableaux de bord Home Assistant.
 - Ligne d'information sous l'heure : température, réveil, météo…
 - Mode nuit selon l'heure, le soleil ou une entité
 - Actions au toucher : appui simple, appui long, double appui
+- Un volet par nombre ou par chiffre
 - Cinq thèmes prêts à l'emploi
 - Éditeur visuel en français et en anglais
 
@@ -81,6 +82,7 @@ type: custom:flip-clock-card
 | `leading_zero` | `true` | `09` au lieu de `9` |
 | `animation` | `true` | Animation des volets (coupée si l'appareil demande de réduire les animations) |
 | `background` | `false` | Affiche le fond de carte du thème |
+| `split_digits` | `false` | Un volet par chiffre au lieu d'un par nombre |
 | `max_width` | `600` | Largeur maximale de l'horloge, en pixels |
 | `time_zone` | selon le profil | Fuseau horaire, par exemple `Europe/Paris` |
 | `card_color` | selon le thème | Couleur des volets |
@@ -288,6 +290,15 @@ separator_color: "#f4d35e"
 ```
 
 <img src="images/exemple-couleurs.png" alt="Couleurs personnalisées" width="400">
+
+Un volet par chiffre, comme sur les anciens panneaux de gare :
+
+```yaml
+type: custom:flip-clock-card
+split_digits: true
+```
+
+<img src="images/exemple-volets.png" alt="Un volet par chiffre" width="400">
 
 Secondes d'une autre couleur :
 

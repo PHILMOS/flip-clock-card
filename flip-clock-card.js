@@ -15,8 +15,11 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.11.0";
+const VERSION = "1.12.0";
 const FLIP_MS = 600;
+// Avec un volet par chiffre : largeur d'un volet et espace entre les deux, en em.
+const SPLIT_WIDTH = 0.56;
+const SPLIT_GAP = 0.04;
 const HOLD_MS = 500;
 const DOUBLE_TAP_MS = 250;
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -45,6 +48,7 @@ const THEMES = {
 };
 
 const DEFAULTS = {
+  split_digits: false,
   info_entities: [],
   info_names: false,
   info_size: 100,
@@ -94,6 +98,7 @@ const STYLE = `
   .clock { display: flex; justify-content: center; align-items: center; margin: 0 auto; }
   .sep { width: .37em; display: flex; flex-direction: column; align-items: center; gap: .3em; }
   .sep i { width: .098em; height: .098em; background: var(--fc-sep); }
+  .group { display: flex; gap: ${SPLIT_GAP}em; }
   .unit { position: relative; width: 1em; height: 1em; border-radius: .085em;
           box-shadow: 0 .015em .035em rgba(0,0,0,.55); perspective: 4em; }
   .half { position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden;
@@ -128,6 +133,8 @@ const STYLE = `
   .hinge { position: absolute; top: 50%; width: .06em; height: .27em; margin-top: -.135em;
            background: linear-gradient(#1a1a1a 0 5%, #b9b3b3 5%, #f4f0f0 22%, #a59f9f 40%,
              #444 42%, #777 50%, #333 58%, #a59f9f 60%, #f4f0f0 76%, #b9b3b3 95%, #1a1a1a 95%); }
+  .split .unit, .split .half svg { width: ${SPLIT_WIDTH}em; }
+  .split .hinge { width: .045em; }
   .hinge.l { left: 0; } .hinge.r { right: 0; }
 `;
 
@@ -190,6 +197,7 @@ const TRANSLATIONS = {
     date_format: "Format de la date (ex. dddd D MMMM YYYY)",
     animation: "Animation des volets",
     background: "Fond de la carte",
+    split_digits: "Un volet par chiffre",
     max_width: "Largeur maximale",
     card_color: "Volets",
     digit_color: "Chiffres",
@@ -251,6 +259,7 @@ const TRANSLATIONS = {
     date_format: "Date format (e.g. dddd D MMMM YYYY)",
     animation: "Flip animation",
     background: "Card background",
+    split_digits: "One flap per digit",
     max_width: "Maximum width",
     card_color: "Flaps",
     digit_color: "Digits",
@@ -403,6 +412,7 @@ class FlipClockCardEditor extends HTMLElement {
         number("date_size", 25, 400, 5, "%"),
       ]),
       section("section_look", "mdi:tune", [
+        bool("split_digits"),
         grid(bool("animation"), bool("background")),
         number("max_width", 100, 2000, 10, "px"),
       ]),
@@ -654,10 +664,17 @@ class FlipClockCard extends HTMLElement {
     this._customFont = !!c.digit_font && CSS.supports("font-family", c.digit_font);
     if (this._customFont) this._clock.style.fontFamily = c.digit_font;
     this._units = [];
-    const count = c.show_seconds ? 3 : 2;
-    for (let i = 0; i < count; i++) {
+    this._clock.classList.toggle("split", !!c.split_digits);
+    this._groups = c.show_seconds ? 3 : 2;
+    for (let i = 0; i < this._groups; i++) {
       if (i) this._clock.insertAdjacentHTML("beforeend", `<div class="sep"><i></i><i></i></div>`);
-      this._units.push(this._createUnit());
+      const group = document.createElement("div");
+      group.className = "group";
+      this._clock.append(group);
+      // position : chiffre affiché par le volet, ou null pour le nombre entier.
+      for (const position of c.split_digits ? [0, 1] : [null]) {
+        this._units.push({ ...this._createUnit(group), group: i, position });
+      }
     }
     this._night = false;
     this._applyColors();
@@ -686,8 +703,7 @@ class FlipClockCard extends HTMLElement {
     set(this._card, "--fc-info", nightDigit || c.info_color);
     set(this._card, "--fc-info-size", String(c.info_size / 100));
     // Sans valeur, les secondes gardent les couleurs des autres volets.
-    if (c.show_seconds) {
-      const { el } = this._units[2];
+    for (const { el } of this._units.filter((unit) => unit.group === 2)) {
       set(el, "--fc-card", nightCard || c.seconds_card_color);
       set(el, "--fc-digit", nightDigit || c.seconds_digit_color);
     }
@@ -857,14 +873,14 @@ class FlipClockCard extends HTMLElement {
     });
   }
 
-  _createUnit() {
+  _createUnit(parent) {
     const el = document.createElement("div");
     el.className = "unit";
     el.innerHTML = `
       <div class="half top"></div><div class="half bottom"></div>
       <div class="half top flap"></div><div class="half bottom flap"></div>
       <div class="seam"></div><div class="hinge l"></div><div class="hinge r"></div>`;
-    this._clock.append(el);
+    parent.append(el);
     const [top, bottom, flapTop, flapBottom] = el.querySelectorAll(".half");
     return { el, top, bottom, flapTop, flapBottom, value: null };
   }
@@ -873,11 +889,12 @@ class FlipClockCard extends HTMLElement {
     const card = this._card;
     const style = getComputedStyle(card);
     const inner = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const n = this._units.length;
+    const n = this._groups;
+    const group = this._config.split_digits ? 2 * SPLIT_WIDTH + SPLIT_GAP : 1;
     const width = Math.min(inner, Number(this._config.max_width));
     if (!(width > 0)) return;
     this._width = width;
-    this._face.style.fontSize = `${width / (n + (n - 1) * 0.37)}px`;
+    this._face.style.fontSize = `${width / (n * group + (n - 1) * 0.37)}px`;
     this._fitDate();
   }
 
@@ -968,7 +985,11 @@ class FlipClockCard extends HTMLElement {
       time.minute,
       time.second,
     ];
-    this._units.forEach((unit, i) => this._setUnit(unit, values[i]));
+    for (const unit of this._units) {
+      const value = values[unit.group];
+      // Sans zéro devant l'heure, le premier volet reste vide.
+      this._setUnit(unit, unit.position === null ? value : value.padStart(2, " ")[unit.position]);
+    }
     const label = values.slice(0, 2).join(":");
     if (label !== this._label || !this._clock.hasAttribute("aria-label")) {
       this._label = label;
@@ -1003,16 +1024,20 @@ class FlipClockCard extends HTMLElement {
 
   _draw(half, value) {
     const svg = document.createElementNS(SVG_NS, "svg");
-    svg.setAttribute("viewBox", "0 0 266 266");
+    const { split_digits: split, digit_size: size } = this._config;
+    const boxWidth = split ? 266 * SPLIT_WIDTH : 266;
+    const center = boxWidth / 2;
+    svg.setAttribute("viewBox", `0 0 ${boxWidth} 266`);
     const metrics = this._customFont ? this._measureFont() : null;
     const { pitch, width, height } = metrics || { pitch: 100, width: 190, height: 190 };
-    // Les chiffres restent toujours à l'intérieur du volet (236 sur 266).
-    const scale = Math.min(this._config.digit_size / 100, 236 / width, 236 / height);
+    // Les chiffres restent toujours à l'intérieur du volet (marge de 15 de chaque côté).
+    const textWidth = split ? width - pitch : width;
+    const scale = Math.min(size / 100, (boxWidth - 30) / textWidth, 236 / height);
     const group = document.createElementNS(SVG_NS, "g");
-    group.setAttribute("transform", `translate(133 133) scale(${scale}) translate(-133 -133)`);
+    group.setAttribute("transform", `translate(${center} 133) scale(${scale}) translate(${-center} -133)`);
     svg.append(group);
-    [...value].forEach((digit, i) => {
-      const x = 133 + (i - (value.length - 1) / 2) * pitch;
+    [...value.trim()].forEach((digit, i, digits) => {
+      const x = center + (i - (digits.length - 1) / 2) * pitch;
       let shape;
       if (metrics) {
         shape = document.createElementNS(SVG_NS, "text");
