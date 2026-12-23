@@ -15,11 +15,17 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const FLIP_MS = 600;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+// Jetons de date_format ; le texte entre [crochets] est affiché tel quel.
+const DATE_TOKENS = /\[([^\]]*)\]|YYYY|YY|MMMM|MMM|MM|M|dddd|ddd|DD|D/g;
+
 const DEFAULTS = {
+  show_date: false,
+  date_format: "dddd D MMMM YYYY",
+  date_color: "var(--primary-text-color, #333)",
   show_seconds: true,
   time_format: "24",
   leading_zero: true,
@@ -36,6 +42,8 @@ const STYLE = `
   :host { display: block; }
   ha-card { display: block; padding: 16px; box-sizing: border-box; }
   ha-card.bare { background: none; border: none; box-shadow: none; backdrop-filter: none; }
+  .date { margin-bottom: .12em; text-align: center; line-height: 1.2; color: var(--fc-date); }
+  .date span { display: inline-block; font-size: .24em; font-weight: 500; white-space: nowrap; }
   .clock { display: flex; justify-content: center; align-items: center; margin: 0 auto; }
   .sep { width: .37em; display: flex; flex-direction: column; align-items: center; gap: .3em; }
   .sep i { width: .098em; height: .098em; background: var(--fc-sep); }
@@ -82,6 +90,9 @@ class FlipClockCard extends HTMLElement {
   // Éditeur visuel natif de Home Assistant.
   static getConfigForm() {
     const labels = {
+      show_date: "Afficher la date au-dessus de l'heure",
+      date_format: "Format de la date (ex. dddd D MMMM YYYY)",
+      date_color: "Couleur de la date (CSS)",
       show_seconds: "Afficher les secondes",
       time_format: "Format de l'heure",
       leading_zero: "Zéro devant l'heure (09)",
@@ -99,6 +110,8 @@ class FlipClockCard extends HTMLElement {
     const text = (name) => ({ name, selector: { text: {} } });
     return {
       schema: [
+        bool("show_date"),
+        { ...text("date_format"), default: DEFAULTS.date_format },
         bool("show_seconds"),
         bool("leading_zero"),
         bool("animation"),
@@ -122,6 +135,7 @@ class FlipClockCard extends HTMLElement {
           selector: { number: { min: 100, max: 2000, step: 10, mode: "box" } },
         },
         text("time_zone"),
+        text("date_color"),
         text("card_color"),
         text("seconds_card_color"),
         text("digit_color"),
@@ -157,14 +171,18 @@ class FlipClockCard extends HTMLElement {
     // Respecte le choix « fuseau du serveur » du profil utilisateur.
     const useServer = hass?.locale?.time_zone === "server";
     const zone = useServer ? hass.config?.time_zone : undefined;
-    if (zone !== this._serverZone) {
+    const language = hass?.locale?.language || hass?.language;
+    if (zone !== this._serverZone || language !== this._language) {
       this._serverZone = zone;
+      this._language = language;
       this._formatter = null;
+      this._dateKey = null;
+      this._tick();
     }
   }
 
   getCardSize() {
-    return 3;
+    return this._config?.show_date ? 4 : 3;
   }
 
   getGridOptions() {
@@ -173,8 +191,8 @@ class FlipClockCard extends HTMLElement {
 
   connectedCallback() {
     this._resize = new ResizeObserver(() => this._fit());
-    if (this._clock) {
-      this._resize.observe(this._clock.parentElement);
+    if (this._card) {
+      this._resize.observe(this._card);
       this._fit();
     }
     this._tick();
@@ -188,13 +206,20 @@ class FlipClockCard extends HTMLElement {
   _build() {
     const c = this._config;
     const root = this.shadowRoot;
-    root.innerHTML = `<style>${STYLE}</style><ha-card><div class="clock" role="timer"></div></ha-card>`;
-    const card = root.querySelector("ha-card");
+    root.innerHTML = `<style>${STYLE}</style><ha-card><div class="face">${
+      c.show_date ? `<div class="date"><span></span></div>` : ""
+    }<div class="clock" role="timer"></div></div></ha-card>`;
+    const card = (this._card = root.querySelector("ha-card"));
     card.classList.toggle("bare", !c.background);
     card.style.setProperty("--fc-card", c.card_color);
     card.style.setProperty("--fc-digit", c.digit_color);
     card.style.setProperty("--fc-sep", c.separator_color);
 
+    card.style.setProperty("--fc-date", c.date_color || DEFAULTS.date_color);
+
+    this._face = root.querySelector(".face");
+    this._date = root.querySelector(".date span");
+    this._dateKey = null;
     this._clock = root.querySelector(".clock");
     this._units = [];
     const count = c.show_seconds ? 3 : 2;
@@ -229,12 +254,64 @@ class FlipClockCard extends HTMLElement {
   }
 
   _fit() {
-    const card = this._clock.parentElement;
+    const card = this._card;
     const style = getComputedStyle(card);
     const inner = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const n = this._units.length;
     const width = Math.min(inner, Number(this._config.max_width));
-    if (width > 0) this._clock.style.fontSize = `${width / (n + (n - 1) * 0.37)}px`;
+    if (!(width > 0)) return;
+    this._width = width;
+    this._face.style.fontSize = `${width / (n + (n - 1) * 0.37)}px`;
+    this._fitDate();
+  }
+
+  // Réduit la date si elle est plus large que l'horloge.
+  _fitDate() {
+    if (!this._date || !this._width) return;
+    this._date.style.fontSize = "";
+    const ratio = this._width / this._date.offsetWidth;
+    if (ratio < 1) this._date.style.fontSize = `${0.24 * ratio * 0.99}em`;
+  }
+
+  _updateDate(time) {
+    if (!this._date) return;
+    const key = `${time.year}-${time.month}-${time.day}`;
+    if (key === this._dateKey) return;
+    this._dateKey = key;
+
+    const now = new Date();
+    const name = (type, style) =>
+      new Intl.DateTimeFormat(this._language, {
+        weekday: style,
+        day: "numeric",
+        month: style,
+        calendar: "gregory",
+        timeZone: this._timeZone,
+      })
+        .formatToParts(now)
+        .find((p) => p.type === type).value;
+    const tokens = {
+      YYYY: () => time.year,
+      YY: () => time.year.slice(-2),
+      MMMM: () => name("month", "long"),
+      MMM: () => name("month", "short"),
+      MM: () => time.month,
+      M: () => String(Number(time.month)),
+      dddd: () => name("weekday", "long"),
+      ddd: () => name("weekday", "short"),
+      DD: () => time.day,
+      D: () => String(Number(time.day)),
+    };
+    const text = (this._config.date_format || DEFAULTS.date_format).replace(
+      DATE_TOKENS,
+      (token, literal) => literal ?? tokens[token]()
+    );
+    this._date.textContent = text.charAt(0).toUpperCase() + text.slice(1);
+    this._fitDate();
+  }
+
+  get _timeZone() {
+    return this._config.time_zone || this._serverZone || undefined;
   }
 
   _tick() {
@@ -248,14 +325,19 @@ class FlipClockCard extends HTMLElement {
   _update() {
     const c = this._config;
     this._formatter ??= new Intl.DateTimeFormat("en-GB", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
       hourCycle: "h23",
-      timeZone: c.time_zone || this._serverZone || undefined,
+      timeZone: this._timeZone,
     });
     const time = {};
     for (const p of this._formatter.formatToParts(new Date())) time[p.type] = p.value;
+
+    this._updateDate(time);
 
     let hour = Number(time.hour);
     if (c.time_format === "12") hour = hour % 12 || 12;

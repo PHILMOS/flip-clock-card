@@ -5,6 +5,7 @@ Horloge à volets rétro pour les tableaux de bord Home Assistant.
 ![Aperçu](images/preview.png)
 
 - Animation de bascule à chaque changement
+- Date facultative au-dessus de l'heure, au format de votre choix
 - S'adapte à la largeur disponible
 - Aucune dépendance, aucune police à charger
 - Éditeur visuel
@@ -61,6 +62,9 @@ type: custom:flip-clock-card
 
 | Option | Défaut | Description |
 | --- | --- | --- |
+| `show_date` | `false` | Affiche la date au-dessus de l'heure |
+| `date_format` | `dddd D MMMM YYYY` | Format de la date (voir [Format de la date](#format-de-la-date)) |
+| `date_color` | couleur du texte du thème | Couleur de la date |
 | `show_seconds` | `true` | Affiche les secondes |
 | `time_format` | `"24"` | `"24"` ou `"12"` |
 | `leading_zero` | `true` | `09` au lieu de `9` |
@@ -74,7 +78,30 @@ type: custom:flip-clock-card
 | `seconds_digit_color` | comme `digit_color` | Couleur des chiffres des secondes |
 | `separator_color` | couleur du texte du thème | Couleur des deux-points |
 
+### Format de la date
+
+Les noms des jours et des mois suivent la langue de votre profil Home Assistant.
+
+| Code | Résultat | | Code | Résultat |
+| --- | --- | --- | --- | --- |
+| `dddd` | mercredi | | `MMM` | déc. |
+| `ddd` | mer. | | `MM` | 12 |
+| `DD` | 05 | | `M` | 12 |
+| `D` | 5 | | `YYYY` | 2026 |
+| `MMMM` | décembre | | `YY` | 26 |
+
+Le texte entre crochets est affiché tel quel : `[Nous sommes le] D MMMM` donne « Nous sommes le 5 décembre ».
+La première lettre est toujours mise en majuscule.
+
 ## Exemples
+
+Date au-dessus de l'heure :
+
+```yaml
+type: custom:flip-clock-card
+show_date: true
+date_format: "dddd D MMMM YYYY"   # ou "DD/MM/YYYY", "ddd D MMM"...
+```
 
 Heures et minutes, au format 12 heures :
 
