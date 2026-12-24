@@ -183,7 +183,8 @@ double_tap_action:
 | `red` | Rouge aéroport |
 | `transparent` | Chiffres seuls, sans volets |
 
-Les couleurs que vous réglez vous-même restent prioritaires sur celles du thème :
+Les couleurs que vous réglez vous-même restent prioritaires sur celles du thème. Dans l'éditeur visuel,
+choisir un thème réinitialise les couleurs des volets et des chiffres, que vous pouvez ensuite modifier :
 
 ```yaml
 type: custom:flip-clock-card
