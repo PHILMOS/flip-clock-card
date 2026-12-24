@@ -183,8 +183,7 @@ double_tap_action:
 | `red` | Airport red |
 | `transparent` | Digits only, no flaps |
 
-Colors you set yourself take priority over the theme. In the visual editor, choosing a theme
-resets the flap and digit colors, which you can then change again:
+Colors you set yourself take priority over the theme:
 
 ```yaml
 type: custom:flip-clock-card

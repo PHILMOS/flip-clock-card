@@ -15,7 +15,7 @@ const DIGITS = [
   "M-1.4 96.7Q-10.2 96.7 -17.9 92.6Q-25.5 88.4 -30.2 80.1Q-34.9 71.8 -34.9 59.5V39H-7.9V42.9Q-7.9 47.6 -7.6 52.4Q-7.2 57.1 -5.8 60.3Q-4.3 63.4 -1 63.4Q3.7 63.4 5.6 59.9Q7.4 56.4 7.4 49.8V11.7Q5.4 16.7 1.4 19.8Q-2.5 22.9 -8.3 22.9Q-19.8 22.9 -26 16.6Q-32.3 10.3 -34.7 -2.2Q-37.1 -14.7 -37.1 -33.5Q-37.1 -52.5 -33.7 -66.7Q-30.3 -80.9 -22.3 -88.7Q-14.3 -96.6 -0.6 -96.6Q14 -96.6 22.2 -89.9Q30.3 -83.1 33.7 -69.6Q37.1 -56.1 37.1 -35.7V15.7Q37.1 35.4 35.8 50.5Q34.6 65.7 30.7 75.9Q26.8 86.2 19.1 91.4Q11.4 96.7 -1.4 96.7ZM0 -10.6Q7.4 -10.6 7.4 -24.1V-47.6Q7.4 -61.7 0.4 -61.7Q-4.5 -61.7 -5.5 -56Q-6.4 -50.3 -6.4 -41.5V-26.2Q-6.4 -10.6 0 -10.6Z",
 ];
 
-const VERSION = "1.12.1";
+const VERSION = "1.12.0";
 const FLIP_MS = 600;
 // Avec un volet par chiffre : largeur d'un volet et espace entre les deux, en em.
 const SPLIT_WIDTH = 0.56;
@@ -148,8 +148,6 @@ const COLORS = [
   "info_color",
 ];
 
-// Couleurs qui masqueraient un thème : l'éditeur les efface quand on en choisit un.
-const THEME_COLORS = ["card_color", "digit_color", "seconds_card_color", "seconds_digit_color"];
 const NIGHT_COLORS = ["night_card_color", "night_digit_color"];
 const ALL_COLORS = [...COLORS, ...NIGHT_COLORS];
 const NIGHT_MODES = ["off", "schedule", "sun", "entity"];
@@ -498,9 +496,6 @@ class FlipClockCardEditor extends HTMLElement {
 
   _valueChanged(value) {
     const next = { ...this._config };
-    if (value.clock_theme !== this._data.clock_theme) {
-      for (const key of THEME_COLORS) delete next[key];
-    }
     // Seuls les champs modifiés sont écrits, pour garder un YAML court.
     for (const key of Object.keys({ ...this._data, ...value })) {
       const after = value[key];
